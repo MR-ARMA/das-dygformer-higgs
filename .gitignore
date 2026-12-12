@@ -113,3 +113,37 @@ DG_data/*/*
 !DG_data/myket/*
 processed_data/*/*
 !processed_data/myket/*
+# ============================================================
+# DAS-DyGFormer Project
+# ============================================================
+
+# Raw research datasets
+/data/raw/*
+!/data/raw/.gitkeep
+
+# Processed research data
+/data/processed/*
+!/data/processed/.gitkeep
+
+# Generated outputs
+/outputs/*
+!/outputs/.gitkeep
+
+# Model checkpoints
+/checkpoints/*
+!/checkpoints/.gitkeep
+
+# Experiment tracking
+wandb/
+runs/
+mlruns/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Model weights
+*.pt
+*.pth
+*.ckpt
