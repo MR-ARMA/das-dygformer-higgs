@@ -524,7 +524,8 @@ def evaluate_binary(
     warm_pair_mask: np.ndarray | None = None,
     interaction_types: np.ndarray | None = None,
     type_names: tuple[str, ...] | None = None,
-) -> tuple[dict[str, Any], Any]:
+    cached_pos_logits: np.ndarray | None = None,
+) -> tuple[dict[str, Any], Any, np.ndarray]:
     """Pooled 1-vs-1 AP/AUC/BCE + stratified RT/RE/MT, warm/cold, and logit auditing."""
     import torch
 
@@ -534,7 +535,8 @@ def evaluate_binary(
     model.eval()
 
     n = len(data.src_node_ids) if limit is None else min(limit, len(data.src_node_ids))
-    pos_l = np.empty(n, dtype=np.float64)
+    use_cached_pos = (args.model != "TGN") and (cached_pos_logits is not None) and (len(cached_pos_logits) >= n)
+    pos_l = cached_pos_logits[:n].copy() if use_cached_pos else np.empty(n, dtype=np.float64)
     neg_l = np.empty(n, dtype=np.float64)
     t0 = time.perf_counter()
 
@@ -551,7 +553,8 @@ def evaluate_binary(
                 pos_l[a:b] = pl.cpu().numpy()
                 neg_l[a:b] = nl.cpu().numpy()
             else:
-                pos_l[a:b] = score_logits_stateless(args, model, src, dst, ts).cpu().numpy()
+                if not use_cached_pos:
+                    pos_l[a:b] = score_logits_stateless(args, model, src, dst, ts).cpu().numpy()
                 neg_l[a:b] = score_logits_stateless(args, model, ns, nd, ts).cpu().numpy()
 
     end_backup = None
@@ -571,7 +574,7 @@ def evaluate_binary(
         neg_logits=neg_l,
     )
     res["seconds"] = time.perf_counter() - t0
-    return res, end_backup
+    return res, end_backup, pos_l
 
 
 def evaluate_ranking(
@@ -580,6 +583,7 @@ def evaluate_ranking(
     warm_pair_mask: np.ndarray | None = None,
     interaction_types: np.ndarray | None = None,
     type_names: tuple[str, ...] | None = None,
+    cached_pos_logits: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """Fixed K-negative ranking evaluation on raw logits (avoids sigmoid saturation ties)."""
     import torch
@@ -638,11 +642,14 @@ def evaluate_ranking(
         neg_sel = rank_neg.neg_dst[sel_idx]
 
         with torch.no_grad():
-            for a in range(0, n_sel, args.eval_batch_size):
-                b = min(a + args.eval_batch_size, n_sel)
-                pos_scores[a:b] = score_logits_stateless(
-                    args, model, src_sel[a:b], dst_sel[a:b], ts_sel[a:b]
-                ).cpu().numpy()
+            if cached_pos_logits is not None and len(cached_pos_logits) >= n_total:
+                pos_scores[:] = cached_pos_logits[sel_idx]
+            else:
+                for a in range(0, n_sel, args.eval_batch_size):
+                    b = min(a + args.eval_batch_size, n_sel)
+                    pos_scores[a:b] = score_logits_stateless(
+                        args, model, src_sel[a:b], dst_sel[a:b], ts_sel[a:b]
+                    ).cpu().numpy()
 
             flat_src = np.repeat(src_sel, k)
             flat_dst = neg_sel.reshape(-1)
@@ -956,11 +963,15 @@ def main() -> int:
 
             val_res: dict[str, Any] = {}
             tgn_val_backup = None
+            cached_val_pos_l = None
             for s_idx, (strat, ng) in enumerate(val_negs.items()):
-                v_out, end_bak = evaluate_binary(
+                v_out, end_bak, pos_l_out = evaluate_binary(
                     args, model, full_sampler, full_pair_index, val, S.val_new_node_mask,
                     ng, device, limit=args.max_eval_events, tgn_init_backup=tgn_train_backup,
+                    cached_pos_logits=cached_val_pos_l,
                 )
+                if args.model != "TGN" and cached_val_pos_l is None:
+                    cached_val_pos_l = pos_l_out
                 val_res[strat] = v_out
                 if s_idx == 0:
                     tgn_val_backup = end_bak
@@ -1111,6 +1122,7 @@ def main() -> int:
             rep["static_fusion_params"] = model[1].export_interpretable_params()
 
         hist_neg_for_diag = None
+        cached_test_pos_l = None
         for strategy in args.test_strategies:
             ng = load_split_negatives(
                 args, test, "test", strategy, required=(strategy in ("random", "historical"))
@@ -1120,13 +1132,16 @@ def main() -> int:
             if strategy == "historical":
                 hist_neg_for_diag = ng
 
-            r, _ = evaluate_binary(
+            r, _, pos_l_out = evaluate_binary(
                 args, model, full_sampler, full_pair_index, test, S.test_new_node_mask,
                 ng, device, tgn_init_backup=tgn_val_backup,
                 warm_pair_mask=test_warm_mask,
                 interaction_types=test_types,
                 type_names=type_names,
+                cached_pos_logits=cached_test_pos_l,
             )
+            if args.model != "TGN" and cached_test_pos_l is None:
+                cached_test_pos_l = pos_l_out
             rep["results"][strategy] = r
             inv_rate = r["score_distribution"]["paired_inversion_rate"]
             print(
@@ -1149,6 +1164,7 @@ def main() -> int:
                         warm_pair_mask=test_warm_mask,
                         interaction_types=test_types,
                         type_names=type_names,
+                        cached_pos_logits=cached_test_pos_l,
                     )
                     rep["ranking_results"][strategy] = rr
                     print(

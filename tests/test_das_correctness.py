@@ -275,8 +275,8 @@ def test_steered_transformer_soft_bias_clipping_and_return_attn():
     extreme = torch.full((2, 1, 1, 6), 50.0)
     bounded = block._combine_bias(b_self=extreme)
     assert bounded is not None
-    assert float(bounded.abs().max()) <= cap + 1e-6
-    assert float(bounded.abs().max()) > cap - 1e-2
+    assert float(bounded.detach().abs().max().item()) <= cap + 1e-6
+    assert float(bounded.detach().abs().max().item()) > cap - 1e-2
 
     # 2. Fresh zero-init block: verify return_attn probabilities and gradient flow to all v2 params.
     block2 = SteeredTransformerEncoder(
