@@ -1,22 +1,23 @@
-"""Shared evaluation protocol for Higgs temporal link prediction (milestone M3).
+"""Shared evaluation protocol for temporal link prediction (v2: Random, Historical, Inductive).
 
-Everything every model must share lives here, so GraphMixer, DyGFormer, TGN and
-DAS-DyGFormer are scored on *identical* negatives and *identical* metrics.
+Everything every model must share lives here, so GraphMixer, DyGFormer, TGN,
+EdgeBank, Heuristics, and DAS-DyGFormer are scored on *identical* negatives and
+*identical* metrics.
 
-Design decisions (see docs/PROJECT_STATUS.md, section "Evaluation protocol"):
-
+Design decisions:
 * One negative per positive event, generated once per (split, strategy, seed)
-  and saved to disk. Subset metrics (transductive / new-node) are computed on
-  slices of the same arrays, so subsets are consistent with "all".
+  and saved to disk. Subset metrics (transductive / new-node / warm-cold / per-type)
+  are computed on slices of the same arrays, so subsets are consistent with "all".
 * random: keep the positive source, replace the destination by a uniform draw
   from the unique destinations of the full stream (DyGLib protocol, val seed 0,
   test seed 2).
-* historical: DyGLib semantics (sample whole (src, dst) edges observed before the
-  batch start, excluding edges occurring inside the batch window, fall back to
-  random edges when too few exist). DyGLib's own implementation materialises the
-  |src| x |dst| cartesian product (~1e10 pairs on Higgs) and cannot run here;
-  this version is O(#unique edges). One deliberate difference: "before" means
-  strictly earlier than the batch start time.
+* historical: DyGLib semantics (sample whole (src, dst) edges observed strictly
+  before the batch start t0, excluding edges occurring inside [t0, t1]; fall back
+  to random edges when too few exist). O(#unique edges).
+* inductive: Poursafaei et al. (NeurIPS 2022) / DyGLib semantics (sample whole
+  (src, dst) edges observed strictly before t0 that were NEVER seen during training
+  and do not occur inside [t0, t1]; fall back to random non-window edges when
+  too few exist). O(#unique edges).
 * Metrics are POOLED over the whole split (not means of per-batch metrics).
 """
 from __future__ import annotations
@@ -25,10 +26,11 @@ import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
-STRATEGIES = ("random", "historical")
+STRATEGIES = ("random", "historical", "inductive")
 # DyGLib uses seed 0 for validation and 2 for test negatives; kept for continuity.
 DEFAULT_SEEDS = {"val": 0, "test": 2}
 
@@ -59,6 +61,15 @@ class _EdgeHistory:
     """Unique directed edges of a stream ordered by first appearance."""
 
     def __init__(self, src: np.ndarray, dst: np.ndarray, ts: np.ndarray):
+        if len(src) == 0:
+            self.src = np.empty(0, dtype=np.int64)
+            self.dst = np.empty(0, dtype=np.int64)
+            self.first_time = np.empty(0, dtype=np.float64)
+            self._t = np.empty(0, dtype=np.float64)
+            self._s = np.empty(0, dtype=np.int64)
+            self._d = np.empty(0, dtype=np.int64)
+            return
+
         order = np.argsort(ts, kind="stable")
         s, d, t = src[order].astype(np.int64), dst[order].astype(np.int64), ts[order].astype(np.float64)
         first: dict[tuple[int, int], float] = {}
@@ -76,9 +87,44 @@ class _EdgeHistory:
         return int(np.searchsorted(self.first_time, t, side="left"))
 
     def edges_in_window(self, t0: float, t1: float) -> set[tuple[int, int]]:
+        if len(self._t) == 0:
+            return set()
         lo = np.searchsorted(self._t, t0, side="left")
         hi = np.searchsorted(self._t, t1, side="right")
         return set(zip(self._s[lo:hi].tolist(), self._d[lo:hi].tolist()))
+
+
+def _not_in_edge_set_mask(
+    src: np.ndarray,
+    dst: np.ndarray,
+    ref_src: np.ndarray,
+    ref_dst: np.ndarray,
+) -> np.ndarray:
+    """Return bool mask of edges (src[i], dst[i]) not appearing in (ref_src, ref_dst)."""
+    n = len(src)
+    if n == 0 or len(ref_src) == 0:
+        return np.ones(n, dtype=np.bool_)
+    s = np.asarray(src, dtype=np.int64)
+    d = np.asarray(dst, dtype=np.int64)
+    rs = np.asarray(ref_src, dtype=np.int64)
+    rd = np.asarray(ref_dst, dtype=np.int64)
+    max_id = int(max(s.max(), d.max(), rs.max(), rd.max()))
+    if max_id < (1 << 30):
+        shift = 30
+        ref_keys = np.unique((rs << shift) | rd)
+        q_keys = (s << shift) | d
+        pos = np.searchsorted(ref_keys, q_keys)
+        in_bounds = pos < len(ref_keys)
+        found = np.zeros(n, dtype=np.bool_)
+        if np.any(in_bounds):
+            found[in_bounds] = ref_keys[pos[in_bounds]] == q_keys[in_bounds]
+        return ~found
+    ref_set = set(zip(rs.tolist(), rd.tolist()))
+    return np.fromiter(
+        ((a, b) not in ref_set for a, b in zip(s.tolist(), d.tolist())),
+        dtype=np.bool_,
+        count=n,
+    )
 
 
 def historical_negatives(src: np.ndarray, dst: np.ndarray, ts: np.ndarray,
@@ -121,6 +167,82 @@ def historical_negatives(src: np.ndarray, dst: np.ndarray, ts: np.ndarray,
     return out_s, out_d
 
 
+def inductive_negatives(
+    src: np.ndarray,
+    dst: np.ndarray,
+    ts: np.ndarray,
+    train_src: np.ndarray,
+    train_dst: np.ndarray,
+    full_src: np.ndarray,
+    full_dst: np.ndarray,
+    full_ts: np.ndarray,
+    batch_size: int,
+    seed: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Poursafaei et al. (NeurIPS 2022) / DyGLib inductive negative sampling.
+
+    For each chronological batch [t0, t1] of the evaluated split: sample (without
+    replacement) unique directed edges observed in the full stream strictly before t0
+    that were NEVER seen in the training split and do not occur in [t0, t1].
+    When too few inductive edges exist (e.g., the earliest validation batches),
+    backfill with random (src, dst) pairs outside [t0, t1] (preferring pairs unseen
+    in training).
+    """
+    full_hist = _EdgeHistory(full_src, full_dst, full_ts)
+    unseen_mask = _not_in_edge_set_mask(full_src, full_dst, train_src, train_dst)
+    ind_hist = _EdgeHistory(full_src[unseen_mask], full_dst[unseen_mask], full_ts[unseen_mask])
+
+    train_edge_set = set(
+        zip(
+            np.asarray(train_src, dtype=np.int64).tolist(),
+            np.asarray(train_dst, dtype=np.int64).tolist(),
+        )
+    )
+    src_pool, dst_pool = np.unique(full_src), np.unique(full_dst)
+    rng = np.random.RandomState(seed)
+    n = len(src)
+    out_s, out_d = np.empty(n, np.int64), np.empty(n, np.int64)
+
+    for start in range(0, n, batch_size):
+        end = min(start + batch_size, n)
+        size = end - start
+        t0, t1 = float(ts[start]), float(ts[end - 1])
+        window = full_hist.edges_in_window(t0, t1)
+        P = ind_hist.n_before(t0)
+        chosen_s: list[int] = []
+        chosen_d: list[int] = []
+        if P > 0:
+            draw = rng.choice(P, size=min(P, size + len(window)), replace=False)
+            for i in draw.tolist():
+                e = (int(ind_hist.src[i]), int(ind_hist.dst[i]))
+                if e in window:
+                    continue
+                chosen_s.append(e[0])
+                chosen_d.append(e[1])
+                if len(chosen_s) == size:
+                    break
+
+        # Backfill with random pairs avoiding current batch window (and training edges when possible).
+        max_strict_tries = max(200, size * 20)
+        tries = 0
+        while len(chosen_s) < size and tries < max_strict_tries:
+            tries += 1
+            a = int(src_pool[rng.randint(len(src_pool))])
+            b = int(dst_pool[rng.randint(len(dst_pool))])
+            if (a, b) not in window and (a, b) not in train_edge_set:
+                chosen_s.append(a)
+                chosen_d.append(b)
+        while len(chosen_s) < size:
+            a = int(src_pool[rng.randint(len(src_pool))])
+            b = int(dst_pool[rng.randint(len(dst_pool))])
+            if (a, b) not in window:
+                chosen_s.append(a)
+                chosen_d.append(b)
+
+        out_s[start:end], out_d[start:end] = chosen_s, chosen_d
+    return out_s, out_d
+
+
 # --------------------------------------------------------------------------- #
 # Persistence
 # --------------------------------------------------------------------------- #
@@ -151,7 +273,7 @@ def load_negatives(path: Path, expected_fingerprint: str) -> NegativeSet:
 
 
 # --------------------------------------------------------------------------- #
-# Metrics
+# Metrics & Calibration / Logit Auditing
 # --------------------------------------------------------------------------- #
 def pooled_metrics(pos_prob: np.ndarray, neg_prob: np.ndarray) -> dict:
     """Pooled AP / ROC-AUC / BCE over one positive and one negative per event."""
@@ -172,3 +294,81 @@ def pooled_metrics(pos_prob: np.ndarray, neg_prob: np.ndarray) -> dict:
         "mean_pos_prob": float(pos_prob.mean()),
         "mean_neg_prob": float(neg_prob.mean()),
     }
+
+
+def score_distribution(values: np.ndarray) -> dict[str, float]:
+    """Compact summary quantiles (mean, std, p05..p95) for score/logit auditing."""
+    arr = np.asarray(values, dtype=np.float64)
+    if len(arr) == 0:
+        return {"mean": 0.0, "std": 0.0, "p05": 0.0, "p25": 0.0, "p50": 0.0, "p75": 0.0, "p95": 0.0}
+    q05, q25, q50, q75, q95 = np.quantile(arr, [0.05, 0.25, 0.50, 0.75, 0.95])
+    return {
+        "mean": float(arr.mean()),
+        "std": float(arr.std()),
+        "p05": float(q05),
+        "p25": float(q25),
+        "p50": float(q50),
+        "p75": float(q75),
+        "p95": float(q95),
+    }
+
+
+def stratified_binary_metrics(
+    pos_prob: np.ndarray,
+    neg_prob: np.ndarray,
+    new_node_mask: np.ndarray,
+    warm_pair_mask: np.ndarray | None = None,
+    interaction_types: np.ndarray | None = None,
+    type_names: tuple[str, ...] | None = None,
+    pos_logits: np.ndarray | None = None,
+    neg_logits: np.ndarray | None = None,
+) -> dict[str, Any]:
+    """Compute pooled binary metrics across all/trans/new, warm/cold pairs, and interaction types.
+
+    Also records probability/logit distribution quantiles and paired inversion rate
+    P(neg_score > pos_score) to directly diagnose Historical/Inductive score shifts.
+    """
+    pos_p = np.asarray(pos_prob, dtype=np.float64)
+    neg_p = np.asarray(neg_prob, dtype=np.float64)
+    new_m = np.asarray(new_node_mask, dtype=np.bool_)
+    trans_m = ~new_m
+
+    out: dict[str, Any] = {
+        "all": pooled_metrics(pos_p, neg_p),
+        "transductive": pooled_metrics(pos_p[trans_m], neg_p[trans_m]) if np.any(trans_m) else None,
+        "new_node": pooled_metrics(pos_p[new_m], neg_p[new_m]) if np.any(new_m) else None,
+        "score_distribution": {
+            "pos_prob": score_distribution(pos_p),
+            "neg_prob": score_distribution(neg_p),
+            "paired_inversion_rate": float(np.mean(neg_p > pos_p)),
+            "prob_margin_mean": float(np.mean(pos_p - neg_p)),
+        },
+    }
+
+    if pos_logits is not None and neg_logits is not None:
+        pos_l = np.asarray(pos_logits, dtype=np.float64)
+        neg_l = np.asarray(neg_logits, dtype=np.float64)
+        out["score_distribution"]["pos_logit"] = score_distribution(pos_l)
+        out["score_distribution"]["neg_logit"] = score_distribution(neg_l)
+        out["score_distribution"]["logit_margin_mean"] = float(np.mean(pos_l - neg_l))
+
+    if warm_pair_mask is not None:
+        warm_m = np.asarray(warm_pair_mask, dtype=np.bool_)
+        cold_m = ~warm_m
+        by_warmth: dict[str, Any] = {}
+        if np.any(warm_m):
+            by_warmth["warm"] = pooled_metrics(pos_p[warm_m], neg_p[warm_m])
+        if np.any(cold_m):
+            by_warmth["cold"] = pooled_metrics(pos_p[cold_m], neg_p[cold_m])
+        out["by_pair_warmth"] = by_warmth
+
+    if interaction_types is not None and type_names is not None:
+        types_arr = np.asarray(interaction_types, dtype=np.int64)
+        by_type: dict[str, Any] = {}
+        for r_id, name in enumerate(type_names):
+            m_r = types_arr == r_id
+            if np.any(m_r):
+                by_type[name] = pooled_metrics(pos_p[m_r], neg_p[m_r])
+        out["by_interaction_type"] = by_type
+
+    return out

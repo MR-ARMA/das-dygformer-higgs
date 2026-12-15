@@ -2,12 +2,12 @@
 
 Follows Poursafaei et al. (NeurIPS 2022) / TGB ranking evaluation protocol:
   * For each evaluated positive query (u, v, t), score the positive against K fixed
-    negative destinations (either random or historical), producing (1 + K) scores.
+    negative destinations (random, historical, or inductive), producing (1 + K) scores.
   * Rank uses tie-safe mid-rank:
         rank = 1 + (# negatives strictly greater than pos) + 0.5 * (# negatives equal to pos)
     This guarantees that a degenerate constant predictor receives mid-rank (1 + K/2),
     never artificially inflated Hits@10 = 1.0.
-  * Candidate arrays are generated once, saved under outputs/higgs/negatives/ with a
+  * Candidate arrays are generated once, saved under outputs/<dataset>/negatives/ with a
     positives fingerprint, and reused identically across all models and ablations.
 """
 from __future__ import annotations
@@ -18,6 +18,8 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+
+from higgs.eval_protocol import _not_in_edge_set_mask
 
 
 @dataclass
@@ -109,6 +111,70 @@ def generate_historical_ranking_negatives(
     return neg_dst
 
 
+def generate_inductive_ranking_negatives(
+    eval_src: np.ndarray,
+    eval_dst: np.ndarray,
+    eval_ts: np.ndarray,
+    train_src: np.ndarray,
+    train_dst: np.ndarray,
+    full_src: np.ndarray,
+    full_dst: np.ndarray,
+    full_ts: np.ndarray,
+    num_negatives: int = 50,
+    seed: int = 2,
+) -> np.ndarray:
+    """Sample K inductive negative destinations per positive event.
+
+    Draws destinations from real edges observed strictly before eval_ts[i] whose
+    directed edge (u, v) was NEVER seen during training (excluding the query's true dst).
+    Falls back to the global destination pool when fewer than K+1 inductive prior
+    events exist (e.g., the earliest validation events).
+    """
+    rng = np.random.RandomState(seed)
+    n = len(eval_src)
+    k = int(num_negatives)
+
+    f_src = np.asarray(full_src, dtype=np.int64)
+    f_dst = np.asarray(full_dst, dtype=np.int64)
+    f_ts = np.asarray(full_ts, dtype=np.float64)
+    if not np.all(np.diff(f_ts) >= 0):
+        order = np.argsort(f_ts, kind="mergesort")
+        f_src = f_src[order]
+        f_dst = f_dst[order]
+        f_ts = f_ts[order]
+
+    unseen_mask = _not_in_edge_set_mask(f_src, f_dst, train_src, train_dst)
+    ind_ts = f_ts[unseen_mask]
+    ind_dst = f_dst[unseen_mask]
+
+    cutoffs = np.searchsorted(ind_ts, np.asarray(eval_ts, dtype=np.float64), side="left")
+    all_dst_pool = np.unique(f_dst)
+
+    neg_dst = np.empty((n, k), dtype=np.int64)
+    for i in range(n):
+        c = int(cutoffs[i])
+        true_d = int(eval_dst[i])
+        if c >= k + 1:
+            picks = ind_dst[rng.randint(0, c, size=k)]
+            coll = (picks == true_d)
+            retries = 0
+            while np.any(coll) and retries < 8:
+                picks[coll] = ind_dst[rng.randint(0, c, size=int(coll.sum()))]
+                coll = (picks == true_d)
+                retries += 1
+            if np.any(coll):
+                picks[coll] = all_dst_pool[rng.randint(0, len(all_dst_pool), size=int(coll.sum()))]
+            neg_dst[i] = picks
+        else:
+            picks = all_dst_pool[rng.randint(0, len(all_dst_pool), size=k)]
+            coll = (picks == true_d)
+            while np.any(coll):
+                picks[coll] = all_dst_pool[rng.randint(0, len(all_dst_pool), size=int(coll.sum()))]
+                coll = (picks == true_d)
+            neg_dst[i] = picks
+    return neg_dst
+
+
 def save_ranking_negatives(path: Path, neg_dst: np.ndarray, meta: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     # Use int32 on disk when max node ID fits (< 2^31) to keep files compact (~16 MB for 84k x 50).
@@ -155,6 +221,48 @@ def compute_ranking_metrics(
         "num_queries": int(len(ranks)),
         "num_negatives_per_query": int(neg.shape[1]),
     }
+
+
+def stratified_ranking_metrics(
+    pos_scores: np.ndarray,
+    neg_scores: np.ndarray,
+    new_node_mask: np.ndarray,
+    warm_pair_mask: np.ndarray | None = None,
+    interaction_types: np.ndarray | None = None,
+    type_names: tuple[str, ...] | None = None,
+) -> dict[str, Any]:
+    """Compute ranking metrics across all/trans/new, warm/cold pairs, and interaction types."""
+    pos = np.asarray(pos_scores, dtype=np.float64)
+    neg = np.asarray(neg_scores, dtype=np.float64)
+    new_m = np.asarray(new_node_mask, dtype=np.bool_)
+    trans_m = ~new_m
+
+    out: dict[str, Any] = {
+        "all": compute_ranking_metrics(pos, neg),
+        "transductive": compute_ranking_metrics(pos[trans_m], neg[trans_m]) if np.any(trans_m) else None,
+        "new_node": compute_ranking_metrics(pos[new_m], neg[new_m]) if np.any(new_m) else None,
+    }
+
+    if warm_pair_mask is not None:
+        warm_m = np.asarray(warm_pair_mask, dtype=np.bool_)
+        cold_m = ~warm_m
+        by_warmth: dict[str, Any] = {}
+        if np.any(warm_m):
+            by_warmth["warm"] = compute_ranking_metrics(pos[warm_m], neg[warm_m])
+        if np.any(cold_m):
+            by_warmth["cold"] = compute_ranking_metrics(pos[cold_m], neg[cold_m])
+        out["by_pair_warmth"] = by_warmth
+
+    if interaction_types is not None and type_names is not None:
+        types_arr = np.asarray(interaction_types, dtype=np.int64)
+        by_type: dict[str, Any] = {}
+        for r_id, name in enumerate(type_names):
+            m_r = types_arr == r_id
+            if np.any(m_r):
+                by_type[name] = compute_ranking_metrics(pos[m_r], neg[m_r])
+        out["by_interaction_type"] = by_type
+
+    return out
 
 
 def select_eval_indices(n_total: int, max_events: int | None, seed: int = 2026) -> np.ndarray:

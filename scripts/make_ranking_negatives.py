@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Generate fixed K-negative ranking candidate sets for MRR and Hits@10 (run once).
+"""Generate fixed K-negative ranking candidate sets for MRR and Hits@10 (run once per dataset).
 
     python scripts/make_ranking_negatives.py --num-negatives 50
+    python scripts/make_ranking_negatives.py --dataset mathoverflow --num-negatives 50
 
-Outputs under outputs/higgs/negatives/:
+Outputs under outputs/<dataset>/negatives/:
     test_ranking_random_K50_seed2.npz
     test_ranking_historical_K50_seed2.npz
+    test_ranking_inductive_K50_seed2.npz
 
 Existing files are never overwritten. Generating candidate pools does not
 evaluate any model on the test split.
@@ -26,6 +28,7 @@ os.chdir(ROOT)
 from higgs.eval_protocol import DEFAULT_SEEDS, STRATEGIES, positives_fingerprint  # noqa: E402
 from higgs.ranking_metrics import (  # noqa: E402
     generate_historical_ranking_negatives,
+    generate_inductive_ranking_negatives,
     generate_random_ranking_negatives,
     ranking_negative_path,
     save_ranking_negatives,
@@ -38,9 +41,13 @@ def main() -> int:
     p.add_argument("--dataset", default="higgs")
     p.add_argument("--splits", nargs="+", default=["test"], choices=["val", "test"])
     p.add_argument("--strategies", nargs="+", default=list(STRATEGIES), choices=STRATEGIES)
-    p.add_argument("--num-negatives", type=int, default=50,
-                   help="Number of fixed negative candidates per positive query (default: 50 -> 51 candidates).")
-    p.add_argument("--out-dir", default="outputs/higgs/negatives")
+    p.add_argument(
+        "--num-negatives",
+        type=int,
+        default=50,
+        help="Number of fixed negative candidates per positive query (default: 50 -> 51 candidates).",
+    )
+    p.add_argument("--out-dir", default=None, help="defaults to outputs/<dataset>/negatives")
     args = p.parse_args()
 
     if args.num_negatives < 10:
@@ -48,7 +55,8 @@ def main() -> int:
 
     S = load_higgs_splits(args.dataset)
     full = S.full
-    out_dir = ROOT / args.out_dir
+    train = S.train
+    out_dir = ROOT / (args.out_dir if args.out_dir is not None else f"outputs/{args.dataset}/negatives")
 
     for split in args.splits:
         d = getattr(S, split)
@@ -65,12 +73,22 @@ def main() -> int:
                     d.src_node_ids, d.dst_node_ids, full.dst_node_ids,
                     num_negatives=args.num_negatives, seed=seed + 100,
                 )
-            else:
+            elif strategy == "historical":
                 neg_dst = generate_historical_ranking_negatives(
                     d.src_node_ids, d.dst_node_ids, d.node_interact_times,
                     full.src_node_ids, full.dst_node_ids, full.node_interact_times,
                     num_negatives=args.num_negatives, seed=seed + 100,
                 )
+            elif strategy == "inductive":
+                neg_dst = generate_inductive_ranking_negatives(
+                    d.src_node_ids, d.dst_node_ids, d.node_interact_times,
+                    train.src_node_ids, train.dst_node_ids,
+                    full.src_node_ids, full.dst_node_ids, full.node_interact_times,
+                    num_negatives=args.num_negatives, seed=seed + 100,
+                )
+            else:
+                raise ValueError(f"Unsupported strategy: {strategy}")
+
             meta = {
                 "dataset": args.dataset,
                 "split": split,
