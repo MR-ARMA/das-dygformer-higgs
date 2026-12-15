@@ -57,11 +57,13 @@ class StaticPriorBackboneWrapper(nn.Module):
         src_node_ids: np.ndarray,
         dst_node_ids: np.ndarray,
         node_interact_times: np.ndarray,
+        **kwargs: Any,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         src_emb, dst_emb = self.backbone.compute_src_dst_node_temporal_embeddings(
             src_node_ids=src_node_ids,
             dst_node_ids=dst_node_ids,
             node_interact_times=node_interact_times,
+            **kwargs,
         )
         s_uv = torch.from_numpy(
             self.static_prior.lookup(src_node_ids, dst_node_ids)

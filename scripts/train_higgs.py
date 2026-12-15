@@ -1,35 +1,34 @@
 #!/usr/bin/env python3
-"""Unified Higgs trainer & evaluator for all baselines, DAS-DyGFormer, and ablations.
+"""Unified multi-dataset trainer & evaluator for DAS-DyGFormer v2 and all baselines.
 
 Supported models:
-  * DyGFormer    : primary temporal baseline (Ablation A1: gamma = 0)
-  * GraphMixer   : MLP-Mixer temporal baseline
-  * TGN          : stateful memory-bank temporal baseline (DyGLib MemoryModel)
+  * DyGFormer    : primary temporal baseline (Ablation A1: gamma = 0); supports --use-static-prior
+  * GraphMixer   : MLP-Mixer temporal baseline; supports --use-static-prior
+  * TGN          : stateful memory-bank temporal baseline (O(batch) fast detach fix)
   * StaticGAT    : non-temporal 2-layer multi-head GAT lower bound (train-only static graph)
-  * DASDyGFormer : proposed Dynamic Attention Steering DyGFormer, with modes:
-                     --das-mode full         (full multi-channel RT/RE/MT + decay + steering)
+  * DASDyGFormer : proposed Dynamic Attention Steering DyGFormer v2, with modes:
+                     --das-mode full         (multi-channel + shrinkage + bidir + cold-pair)
                      --das-mode untyped      (Ablation A2: shared lambda and uniform w)
                      --das-mode no_decay     (Ablation A3: lambda_r = 0, no forgetting)
-                     --das-mode static_prior (Ablation A4: full DAS + static follower prior s_uv)
+                     --das-mode static_prior (Ablation A4: full DAS + static follower prior)
 
-Protocol (zero-leakage chronological evaluation):
-  * Chronological training on DyGLib train split with train-only neighbor/pair history
-  * Fresh random training negatives every epoch, seeded by (seed, epoch)
-  * Validation EVERY epoch on fixed saved negatives (outputs/higgs/negatives/),
-    pooled AP/AUC/BCE on all / transductive / new-node subsets
-  * Model selection + early stopping on pooled validation AP (all events)
-  * Test split is NEVER touched unless --eval-test is passed; evaluates best.pt ONCE
-    under both random & historical negatives for AP, ROC-AUC, BCE, MRR, and Hits@10,
-    and refuses to overwrite an existing test_report.json.
-
-Backward compatible with existing checkpoints (e.g., dygformer_seed0_v2):
-  python scripts/train_higgs.py --model DyGFormer --seed 0 --run-name dygformer_seed0_v2 --eval-test
+v2 protocol upgrades:
+  * Mixed Negative Sampling during training (--train-hist-neg-ratio, default 0.3),
+    applied identically across all models to prevent Historical/Inductive score inversion
+  * Safe event-level shuffling for stateless models (eliminating batch-0 loss spikes),
+    while keeping stateful TGN strictly chronological
+  * BCEWithLogitsLoss + Linear Warmup + Cosine Annealing + Hierarchical Shrinkage loss
+  * Checkpoint selection via harmonic mean of Random & Historical Val AP (or random_ap)
+  * Full test evaluation across random, historical, and inductive negatives with
+    stratified RT/RE/MT, Warm/Cold pair metrics, logit distribution auditing,
+    attention diagnostics (DASDyGFormer), and inference latency profiling.
 """
 from __future__ import annotations
 
 import argparse
 import gc
 import json
+import math
 import os
 import platform
 import subprocess
@@ -45,39 +44,56 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 os.chdir(ROOT)
 
+from higgs.das_memory import (  # noqa: E402
+    INTERACTION_TYPES,
+    CausalDirectedPairIndex,
+    StaticSocialPrior,
+    decode_interaction_types,
+)
 from higgs.eval_protocol import (  # noqa: E402
     DEFAULT_SEEDS,
+    _EdgeHistory,
     load_negatives,
     negative_path,
-    pooled_metrics,
     positives_fingerprint,
+    stratified_binary_metrics,
 )
 from higgs.ranking_metrics import (  # noqa: E402
-    compute_ranking_metrics,
     load_ranking_negatives,
     ranking_negative_path,
     select_eval_indices,
+    stratified_ranking_metrics,
 )
 from higgs.splits import build_self_loop_safe_sampler, load_higgs_splits  # noqa: E402
 
 ALL_MODELS = ("GraphMixer", "DyGFormer", "TGN", "StaticGAT", "DASDyGFormer")
 DAS_MODES = ("full", "untyped", "no_decay", "static_prior")
+DATASET_TYPE_NAMES: dict[str, tuple[str, ...]] = {
+    "higgs": ("RT", "RE", "MT"),
+    "mathoverflow": ("a2q", "c2q", "c2a"),
+    "sx-mathoverflow": ("a2q", "c2q", "c2a"),
+    "askubuntu": ("a2q", "c2q", "c2a"),
+    "sx-askubuntu": ("a2q", "c2q", "c2a"),
+}
 
 
 # --------------------------------------------------------------------------- #
-def parse_args():
+def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--model", required=True, choices=ALL_MODELS)
     p.add_argument("--dataset", default="higgs")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--batch-size", type=int, default=200, help="DyGLib default 200")
-    p.add_argument("--eval-batch-size", type=int, default=200)
+    p.add_argument("--eval-batch-size", type=int, default=256)
     p.add_argument("--epochs", type=int, default=25)
     p.add_argument("--patience", type=int, default=5)
     p.add_argument("--lr", type=float, default=1e-4)
     p.add_argument("--weight-decay", type=float, default=0.0)
-    p.add_argument("--grad-clip", type=float, default=0.0,
-                   help="Optional max gradient norm (e.g. 1.0 to stabilize cold-start epoch boundaries).")
+    p.add_argument("--grad-clip", type=float, default=1.0,
+                   help="Max gradient norm (0 disables clipping; default 1.0).")
+    p.add_argument("--lr-schedule", default="cosine", choices=["cosine", "constant"])
+    p.add_argument("--warmup-ratio", type=float, default=0.05)
+    p.add_argument("--min-lr-ratio", type=float, default=0.05)
     p.add_argument("--dropout", type=float, default=0.1)
     p.add_argument("--time-feat-dim", type=int, default=100)
     p.add_argument("--num-layers", type=int, default=2)
@@ -89,49 +105,102 @@ def parse_args():
     p.add_argument("--patch-size", type=int, default=1)
     p.add_argument("--channel-dim", type=int, default=50)
     p.add_argument("--num-heads", type=int, default=2)
-    # DASDyGFormer specific
+    # DASDyGFormer v2 specific
     p.add_argument("--das-mode", default="full", choices=DAS_MODES,
                    help="DAS variant: full, untyped (A2), no_decay (A3), static_prior (A4).")
     p.add_argument("--max-events-per-pair", type=int, default=16,
                    help="Max strictly-earlier directed events retained per pair for causal memory.")
-    p.add_argument("--static-prior-path", default="processed_data/higgs/static_social_keys.npy",
-                   help="Path to sorted int64 static follower keys (used only for --das-mode static_prior).")
+    p.add_argument("--shrinkage-weight", type=float, default=1e-2,
+                   help="Hierarchical shrinkage L2 penalty weight beta (0 disables).")
+    p.add_argument("--no-hierarchical-shrinkage", action="store_true")
+    p.add_argument("--max-attn-bias", type=float, default=5.0,
+                   help="Soft tanh cap for additive attention bias (<=0 disables).")
+    p.add_argument("--no-bidir-neighbor-bias", action="store_true")
+    p.add_argument("--no-cold-pair-signals", action="store_true")
+    # Static prior (both DAS A4 and fair Late-Fusion baselines)
+    p.add_argument("--use-static-prior", action="store_true",
+                   help="Wrap DyGFormer/GraphMixer with fair Late-Fusion StaticSocialPrior.")
+    p.add_argument("--static-fusion-mode", default="both", choices=["logit_bias", "mlp", "both"])
+    p.add_argument("--static-prior-mode", default="snapshot", choices=["snapshot", "prewindow"])
+    p.add_argument("--static-keep-ratio", type=float, default=1.0,
+                   help="Random fraction of static edges kept (e.g. 0.5 or 0.2 for robustness study).")
+    p.add_argument("--prewindow-fraction", type=float, default=0.2,
+                   help="Fraction of earliest train interactions used when --static-prior-mode prewindow.")
+    p.add_argument("--static-prior-path", default=None,
+                   help="Defaults to processed_data/<dataset>/static_social_keys.npy")
     # StaticGAT specific
     p.add_argument("--gat-hidden-dim", type=int, default=128)
     p.add_argument("--gat-heads", type=int, default=4)
     p.add_argument("--gat-max-neighbors", type=int, default=20)
-    # Protocol
-    p.add_argument("--val-strategy", default="random", choices=["random", "historical"],
-                   help="Negatives used for validation model selection.")
-    p.add_argument("--extra-val-strategies", nargs="*", default=[],
-                   help="Additional validation negative strategies to log each epoch (not used for selection).")
+    # Training dynamics (v2)
+    p.add_argument("--train-hist-neg-ratio", type=float, default=0.3,
+                   help="Fraction of strictly causal historical negatives in each training epoch (0..1).")
+    p.add_argument("--no-shuffle-train", action="store_true",
+                   help="Disable event shuffling for stateless models (TGN is always chronological).")
+    # Evaluation & Selection Protocol
+    p.add_argument("--val-strategy", default="random", choices=["random", "historical", "inductive"],
+                   help="Primary validation negative strategy (used when selection-metric is random_ap/historical_ap).")
+    p.add_argument("--extra-val-strategies", nargs="*", default=["historical"],
+                   help="Additional validation negative strategies to log each epoch.")
+    p.add_argument("--selection-metric", default="harmonic_ap",
+                   choices=["random_ap", "historical_ap", "harmonic_ap", "mean_ap"],
+                   help="Checkpoint selection & early-stopping criterion.")
     p.add_argument("--eval-test", action="store_true",
                    help="Evaluate best checkpoint on held-out test split once.")
-    p.add_argument("--test-strategies", nargs="+", default=["random", "historical"])
+    p.add_argument("--test-strategies", nargs="+", default=["random", "historical", "inductive"])
     p.add_argument("--ranking-num-negatives", type=int, default=50,
                    help="K negatives per query for MRR / Hits@10 (must match make_ranking_negatives.py).")
     p.add_argument("--ranking-max-events", type=int, default=10000,
-                   help="Max stratified chronological test queries for ranking eval (0 = all 84,460).")
+                   help="Max stratified chronological test queries for ranking eval (0 = all).")
     p.add_argument("--skip-ranking", action="store_true",
                    help="Skip MRR/Hits@10 ranking evaluation during --eval-test.")
+    p.add_argument("--skip-latency-bench", action="store_true",
+                   help="Skip inference latency benchmark during --eval-test.")
     p.add_argument("--device", default=None, help="default: cuda:0 if available else cpu")
     p.add_argument("--run-name", default=None)
-    p.add_argument("--out-root", default="outputs/higgs/runs")
-    p.add_argument("--ckpt-root", default="checkpoints/higgs/runs")
-    p.add_argument("--negatives-dir", default="outputs/higgs/negatives")
+    p.add_argument("--out-root", default=None, help="Defaults to outputs/<dataset>/runs")
+    p.add_argument("--ckpt-root", default=None, help="Defaults to checkpoints/<dataset>/runs")
+    p.add_argument("--negatives-dir", default=None, help="Defaults to outputs/<dataset>/negatives")
     p.add_argument("--smoke", action="store_true",
                    help="50 train batches, 2000 val events, 1 epoch; output goes to *_smoke")
     p.add_argument("--max-train-batches", type=int, default=None)
     p.add_argument("--max-eval-events", type=int, default=None)
+
     a = p.parse_args()
+    if a.out_root is None:
+        a.out_root = f"outputs/{a.dataset}/runs"
+    if a.ckpt_root is None:
+        a.ckpt_root = f"checkpoints/{a.dataset}/runs"
+    if a.negatives_dir is None:
+        a.negatives_dir = f"outputs/{a.dataset}/negatives"
+    if a.static_prior_path is None:
+        a.static_prior_path = f"processed_data/{a.dataset}/static_social_keys.npy"
+
+    if a.model == "DASDyGFormer" and a.das_mode == "static_prior":
+        a.use_static_prior = True
+
+    if a.use_static_prior and a.model in ("TGN", "StaticGAT"):
+        raise SystemExit(f"--use-static-prior is supported for DASDyGFormer, DyGFormer, and GraphMixer (not {a.model}).")
+
+    if not (0.0 <= a.train_hist_neg_ratio <= 1.0):
+        raise SystemExit("--train-hist-neg-ratio must be in [0.0, 1.0]")
+
     if a.smoke:
         a.epochs = 1
         a.max_train_batches = a.max_train_batches or 50
         a.max_eval_events = a.max_eval_events or 2000
+
     if not a.run_name:
         stem = a.model.lower()
         if a.model == "DASDyGFormer" and a.das_mode != "full":
             stem = f"{stem}_{a.das_mode}"
+        elif a.model != "DASDyGFormer" and a.use_static_prior:
+            stem = f"{stem}_static_prior"
+        if a.use_static_prior:
+            if a.static_prior_mode == "prewindow":
+                stem = f"{stem}_prewin{int(a.prewindow_fraction * 100)}"
+            elif a.static_keep_ratio < 1.0:
+                stem = f"{stem}_keep{int(a.static_keep_ratio * 100)}"
         a.run_name = f"{stem}_seed{a.seed}" + ("_smoke" if a.smoke else "")
     return a
 
@@ -141,6 +210,25 @@ def git(*args: str) -> str | None:
         return subprocess.check_output(["git", *args], cwd=ROOT, text=True, stderr=subprocess.DEVNULL).strip()
     except Exception:
         return None
+
+
+def detect_interaction_types(
+    dataset: str,
+    edge_ids: np.ndarray,
+    edge_raw_features: np.ndarray,
+) -> tuple[int, tuple[str, ...]]:
+    """Detect whether the dataset has 3-channel one-hot interaction types or a single channel."""
+    if edge_raw_features.shape[1] >= 3:
+        sample = edge_raw_features[edge_ids[: min(4096, len(edge_ids))], :3]
+        if np.all(sample.sum(axis=1) > 0.5) and np.all((sample == 0.0) | (sample == 1.0)):
+            names = DATASET_TYPE_NAMES.get(dataset.lower(), INTERACTION_TYPES)
+            return len(names), names
+    return 1, ("ALL",)
+
+
+def safe_sigmoid_np(logits: np.ndarray) -> np.ndarray:
+    x = np.clip(np.asarray(logits, dtype=np.float64), -40.0, 40.0)
+    return 1.0 / (1.0 + np.exp(-x))
 
 
 def compute_time_shifts(src: np.ndarray, dst: np.ndarray, ts: np.ndarray) -> tuple[float, float, float, float]:
@@ -177,8 +265,140 @@ def move_memory_backup(backup: Any, to_device: str | Any) -> Any:
     return backup
 
 
+def detach_tgn_memory_fast(memory_bank: Any, active_src: np.ndarray, active_dst: np.ndarray) -> None:
+    """O(batch_size) TGN detach avoiding DyGLib's O(|V|) full-dict Python scan per batch."""
+    if hasattr(memory_bank, "node_memories") and hasattr(memory_bank.node_memories, "detach_"):
+        memory_bank.node_memories.detach_()
+    if hasattr(memory_bank, "node_last_updated_times") and hasattr(memory_bank.node_last_updated_times, "detach_"):
+        memory_bank.node_last_updated_times.detach_()
+    raw_msgs = getattr(memory_bank, "node_raw_messages", None)
+    if isinstance(raw_msgs, dict):
+        for nid in np.unique(np.concatenate([active_src, active_dst])).tolist():
+            entries = raw_msgs.get(nid)
+            if entries:
+                last = entries[-1]
+                if isinstance(last, tuple) and len(last) == 2 and hasattr(last[0], "detach"):
+                    raw_msgs[nid] = [(last[0].detach(), last[1])]
+                elif hasattr(last, "detach"):
+                    raw_msgs[nid] = [last.detach()]
+
+
+def sample_epoch_train_negatives(
+    train: Any,
+    train_dst_pool: np.ndarray,
+    train_hist: _EdgeHistory | None,
+    hist_ratio: float,
+    rng: np.random.RandomState,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Generate strictly causal mixed (random + historical) training negatives in O(N)."""
+    pos_src = np.asarray(train.src_node_ids, dtype=np.int64)
+    pos_dst = np.asarray(train.dst_node_ids, dtype=np.int64)
+    pos_ts = np.asarray(train.node_interact_times, dtype=np.float64)
+    n = len(pos_src)
+
+    neg_src = pos_src.copy()
+    neg_dst = train_dst_pool[rng.randint(0, len(train_dst_pool), size=n)].astype(np.int64, copy=False)
+
+    if hist_ratio <= 0.0 or train_hist is None or len(train_hist.first_time) == 0:
+        return neg_src, neg_dst
+
+    # Number of unique directed training edges strictly earlier than each event timestamp.
+    p_before = np.searchsorted(train_hist.first_time, pos_ts, side="left")
+    use_hist = (rng.random_sample(n) < float(hist_ratio)) & (p_before > 0)
+    idx = np.flatnonzero(use_hist)
+    if len(idx) == 0:
+        return neg_src, neg_dst
+
+    # Vectorized uniform draw in [0, p_before[i]) for each selected event.
+    picks = (rng.random_sample(len(idx)) * p_before[idx]).astype(np.int64)
+    picks = np.minimum(picks, p_before[idx] - 1)
+    h_src = train_hist.src[picks]
+    h_dst = train_hist.dst[picks]
+
+    # Resolve rare exact collisions with the current positive edge (u, v).
+    coll = (h_src == pos_src[idx]) & (h_dst == pos_dst[idx])
+    retries = 0
+    while np.any(coll) and retries < 4:
+        c_loc = np.flatnonzero(coll)
+        c_p = p_before[idx[c_loc]]
+        rep = (rng.random_sample(len(c_loc)) * c_p).astype(np.int64)
+        rep = np.minimum(rep, c_p - 1)
+        h_src[c_loc] = train_hist.src[rep]
+        h_dst[c_loc] = train_hist.dst[rep]
+        coll = (h_src == pos_src[idx]) & (h_dst == pos_dst[idx])
+        retries += 1
+
+    valid = ~coll
+    if np.any(valid):
+        v_idx = idx[valid]
+        neg_src[v_idx] = h_src[valid]
+        neg_dst[v_idx] = h_dst[valid]
+    return neg_src, neg_dst
+
+
+def build_lr_lambda(total_steps: int, schedule: str, warmup_ratio: float, min_lr_ratio: float):
+    """Per-batch learning rate multiplier (linear warmup + cosine annealing)."""
+    total = max(int(total_steps), 1)
+    warmup = max(0, int(round(total * float(warmup_ratio))))
+
+    def _lr_mult(step: int) -> float:
+        if warmup > 0 and step < warmup:
+            return float(step + 1) / float(warmup)
+        if schedule == "constant":
+            return 1.0
+        denom = max(1, total - warmup)
+        progress = min(1.0, max(0.0, float(step - warmup) / float(denom)))
+        cosine = 0.5 * (1.0 + math.cos(math.pi * progress))
+        return float(min_lr_ratio) + (1.0 - float(min_lr_ratio)) * cosine
+
+    return _lr_mult
+
+
+def compute_selection_score(val_res: dict[str, Any], args: argparse.Namespace) -> float:
+    if args.selection_metric == "random_ap":
+        return float(val_res["random"]["all"]["average_precision"])
+    if args.selection_metric == "historical_ap":
+        return float(val_res["historical"]["all"]["average_precision"])
+    r_ap = float(val_res["random"]["all"]["average_precision"])
+    h_ap = float(val_res["historical"]["all"]["average_precision"])
+    if args.selection_metric == "mean_ap":
+        return 0.5 * (r_ap + h_ap)
+    # harmonic_ap: penalizes models that collapse on Historical AP while chasing Random AP.
+    return float(2.0 * r_ap * h_ap / max(r_ap + h_ap, 1e-12))
+
+
 # --------------------------------------------------------------------------- #
-def build_model(args, S, sampler, device, pair_index=None, static_prior=None):
+def build_static_prior_if_needed(args: argparse.Namespace, splits: Any) -> StaticSocialPrior | None:
+    if not args.use_static_prior:
+        return None
+    if args.static_prior_mode == "prewindow":
+        sp = StaticSocialPrior.from_prewindow(splits.train, fraction=args.prewindow_fraction)
+        print(f"[setup] built leakage-free pre-window static prior ({sp.source_desc}): {sp.num_edges:,} edges")
+        return sp
+
+    sp_path = ROOT / args.static_prior_path
+    if not sp_path.is_file():
+        raise SystemExit(
+            f"Missing static prior file {sp_path.relative_to(ROOT)}. "
+            "Run: python scripts/build_static_prior.py"
+        )
+    sp = StaticSocialPrior.from_npy(sp_path)
+    if args.static_keep_ratio < 1.0:
+        sp = sp.subsample(args.static_keep_ratio, seed=args.seed)
+    print(f"[setup] loaded static follower ties ({sp.source_desc}): {sp.num_edges:,} edges (CPU lookup)")
+    return sp
+
+
+def build_model(
+    args: argparse.Namespace,
+    S: Any,
+    sampler: Any,
+    device: Any,
+    pair_index: CausalDirectedPairIndex | None = None,
+    static_prior: StaticSocialPrior | None = None,
+    num_interaction_types: int = 3,
+    interaction_type_names: tuple[str, ...] = INTERACTION_TYPES,
+):
     import torch.nn as nn
     from models.modules import MergeLayer
 
@@ -210,6 +430,13 @@ def build_model(args, S, sampler, device, pair_index=None, static_prior=None):
             dropout=args.dropout, max_input_sequence_length=args.max_seq_len, device=str(device),
             das_mode=args.das_mode, max_events_per_pair=args.max_events_per_pair,
             static_prior=static_prior,
+            hierarchical_shrinkage=(not args.no_hierarchical_shrinkage),
+            shrinkage_weight=args.shrinkage_weight,
+            max_attn_bias=(args.max_attn_bias if args.max_attn_bias > 0 else None),
+            use_bidirectional_neighbor_bias=(not args.no_bidir_neighbor_bias),
+            use_cold_pair_signals=(not args.no_cold_pair_signals),
+            num_interaction_types=num_interaction_types,
+            interaction_type_names=interaction_type_names,
         )
     elif args.model == "TGN":
         from models.MemoryModel import MemoryModel
@@ -238,6 +465,17 @@ def build_model(args, S, sampler, device, pair_index=None, static_prior=None):
     else:
         raise ValueError(f"Unsupported model: {args.model}")
 
+    # Fair Late-Fusion wrapper for DyGFormer / GraphMixer when --use-static-prior is active.
+    if args.use_static_prior and args.model in ("DyGFormer", "GraphMixer"):
+        from higgs.static_prior_wrappers import wrap_model_with_static_prior
+        return wrap_model_with_static_prior(
+            backbone=backbone,
+            embed_dim=d,
+            static_prior=static_prior,
+            fusion_mode=args.static_fusion_mode,
+            dropout=args.dropout,
+        ).to(device)
+
     predictor = MergeLayer(input_dim1=d, input_dim2=d, hidden_dim=d, output_dim=1)
     return nn.Sequential(backbone, predictor).to(device)
 
@@ -259,13 +497,13 @@ def embed_stateless(args, backbone, src, dst, ts):
     )
 
 
-def score_stateless(args, model, src, dst, ts):
+def score_logits_stateless(args, model, src, dst, ts):
     s, d = embed_stateless(args, model[0], src, dst, ts)
-    return model[1](input_1=s, input_2=d).squeeze(-1).sigmoid()
+    return model[1](input_1=s, input_2=d).squeeze(-1)
 
 
-def score_tgn_batch(args, model, src, dst, neg_src, neg_dst, ts, edge_ids):
-    """TGN causal scoring: negatives FIRST (edges_are_positive=False), positives SECOND."""
+def score_tgn_batch_logits(args, model, src, dst, neg_src, neg_dst, ts, edge_ids):
+    """TGN causal scoring returning raw logits: negatives FIRST, positives SECOND."""
     neg_s, neg_d = model[0].compute_src_dst_node_temporal_embeddings(
         src_node_ids=neg_src, dst_node_ids=neg_dst, node_interact_times=ts,
         edge_ids=None, edges_are_positive=False, num_neighbors=args.num_neighbors,
@@ -274,17 +512,20 @@ def score_tgn_batch(args, model, src, dst, neg_src, neg_dst, ts, edge_ids):
         src_node_ids=src, dst_node_ids=dst, node_interact_times=ts,
         edge_ids=edge_ids, edges_are_positive=True, num_neighbors=args.num_neighbors,
     )
-    pos_p = model[1](input_1=pos_s, input_2=pos_d).squeeze(-1).sigmoid()
-    neg_p = model[1](input_1=neg_s, input_2=neg_d).squeeze(-1).sigmoid()
-    return pos_p, neg_p
+    pos_l = model[1](input_1=pos_s, input_2=pos_d).squeeze(-1)
+    neg_l = model[1](input_1=neg_s, input_2=neg_d).squeeze(-1)
+    return pos_l, neg_l
 
 
 # --------------------------------------------------------------------------- #
 def evaluate_binary(
     args, model, eval_sampler, eval_pair_index, data, new_node_mask, neg, device,
     limit=None, tgn_init_backup=None,
+    warm_pair_mask: np.ndarray | None = None,
+    interaction_types: np.ndarray | None = None,
+    type_names: tuple[str, ...] | None = None,
 ) -> tuple[dict[str, Any], Any]:
-    """Pooled 1-vs-1 AP/AUC/BCE on all / transductive / new-node events."""
+    """Pooled 1-vs-1 AP/AUC/BCE + stratified RT/RE/MT, warm/cold, and logit auditing."""
     import torch
 
     set_context(model, args.model, eval_sampler, eval_pair_index)
@@ -293,7 +534,8 @@ def evaluate_binary(
     model.eval()
 
     n = len(data.src_node_ids) if limit is None else min(limit, len(data.src_node_ids))
-    pos_p, neg_p = np.empty(n, dtype=np.float64), np.empty(n, dtype=np.float64)
+    pos_l = np.empty(n, dtype=np.float64)
+    neg_l = np.empty(n, dtype=np.float64)
     t0 = time.perf_counter()
 
     with torch.no_grad():
@@ -305,23 +547,29 @@ def evaluate_binary(
             ns = neg.neg_src[a:b]
             nd = neg.neg_dst[a:b]
             if args.model == "TGN":
-                pp, np_ = score_tgn_batch(args, model, src, dst, ns, nd, ts, data.edge_ids[a:b])
-                pos_p[a:b] = pp.cpu().numpy()
-                neg_p[a:b] = np_.cpu().numpy()
+                pl, nl = score_tgn_batch_logits(args, model, src, dst, ns, nd, ts, data.edge_ids[a:b])
+                pos_l[a:b] = pl.cpu().numpy()
+                neg_l[a:b] = nl.cpu().numpy()
             else:
-                pos_p[a:b] = score_stateless(args, model, src, dst, ts).cpu().numpy()
-                neg_p[a:b] = score_stateless(args, model, ns, nd, ts).cpu().numpy()
+                pos_l[a:b] = score_logits_stateless(args, model, src, dst, ts).cpu().numpy()
+                neg_l[a:b] = score_logits_stateless(args, model, ns, nd, ts).cpu().numpy()
 
     end_backup = None
     if args.model == "TGN":
         end_backup = move_memory_backup(model[0].memory_bank.backup_memory_bank(), "cpu")
 
-    nn_mask = new_node_mask[:n]
-    res: dict[str, Any] = {"all": pooled_metrics(pos_p, neg_p)}
-    if (~nn_mask).any():
-        res["transductive"] = pooled_metrics(pos_p[~nn_mask], neg_p[~nn_mask])
-    if nn_mask.any():
-        res["new_node"] = pooled_metrics(pos_p[nn_mask], neg_p[nn_mask])
+    pos_p = safe_sigmoid_np(pos_l)
+    neg_p = safe_sigmoid_np(neg_l)
+    res = stratified_binary_metrics(
+        pos_prob=pos_p,
+        neg_prob=neg_p,
+        new_node_mask=new_node_mask[:n],
+        warm_pair_mask=(None if warm_pair_mask is None else warm_pair_mask[:n]),
+        interaction_types=(None if interaction_types is None else interaction_types[:n]),
+        type_names=type_names,
+        pos_logits=pos_l,
+        neg_logits=neg_l,
+    )
     res["seconds"] = time.perf_counter() - t0
     return res, end_backup
 
@@ -329,8 +577,11 @@ def evaluate_binary(
 def evaluate_ranking(
     args, model, eval_sampler, eval_pair_index, data, new_node_mask, rank_neg, device,
     tgn_init_backup=None,
+    warm_pair_mask: np.ndarray | None = None,
+    interaction_types: np.ndarray | None = None,
+    type_names: tuple[str, ...] | None = None,
 ) -> dict[str, Any]:
-    """Fixed K-negative ranking evaluation returning MRR, Hits@1, Hits@3, Hits@10."""
+    """Fixed K-negative ranking evaluation on raw logits (avoids sigmoid saturation ties)."""
     import torch
 
     set_context(model, args.model, eval_sampler, eval_pair_index)
@@ -352,11 +603,9 @@ def evaluate_ranking(
         with torch.no_grad():
             for a in range(0, n_total, args.eval_batch_size):
                 b = min(a + args.eval_batch_size, n_total)
-                # Identify selected queries inside [a, b)
                 local_sel = [i for i in range(a, b) if i in sel_set]
                 if local_sel:
                     l_arr = np.asarray(local_sel, dtype=np.int64)
-                    # Score K negatives for selected queries BEFORE memory update (strict causality)
                     q_src = np.repeat(data.src_node_ids[l_arr], k)
                     q_dst = rank_neg.neg_dst[l_arr].reshape(-1)
                     q_ts = np.repeat(data.node_interact_times[l_arr], k)
@@ -368,10 +617,9 @@ def evaluate_ranking(
                             node_interact_times=q_ts[na:nb], edge_ids=None,
                             edges_are_positive=False, num_neighbors=args.num_neighbors,
                         )
-                        flat_scores[na:nb] = model[1](input_1=ns_e, input_2=nd_e).squeeze(-1).sigmoid().cpu().numpy()
+                        flat_scores[na:nb] = model[1](input_1=ns_e, input_2=nd_e).squeeze(-1).cpu().numpy()
                     neg_scores[out_pos:out_pos + len(l_arr)] = flat_scores.reshape(len(l_arr), k)
 
-                # Advance memory chronologically with the full positive batch [a, b)
                 ps_e, pd_e = model[0].compute_src_dst_node_temporal_embeddings(
                     src_node_ids=data.src_node_ids[a:b], dst_node_ids=data.dst_node_ids[a:b],
                     node_interact_times=data.node_interact_times[a:b],
@@ -379,20 +627,22 @@ def evaluate_ranking(
                     num_neighbors=args.num_neighbors,
                 )
                 if local_sel:
-                    batch_p = model[1](input_1=ps_e, input_2=pd_e).squeeze(-1).sigmoid().cpu().numpy()
+                    batch_l = model[1](input_1=ps_e, input_2=pd_e).squeeze(-1).cpu().numpy()
                     offsets = np.asarray(local_sel, dtype=np.int64) - a
-                    pos_scores[out_pos:out_pos + len(local_sel)] = batch_p[offsets]
+                    pos_scores[out_pos:out_pos + len(local_sel)] = batch_l[offsets]
                     out_pos += len(local_sel)
     else:
         src_sel = data.src_node_ids[sel_idx]
         dst_sel = data.dst_node_ids[sel_idx]
         ts_sel = data.node_interact_times[sel_idx]
-        neg_sel = rank_neg.neg_dst[sel_idx]  # (n_sel, k)
+        neg_sel = rank_neg.neg_dst[sel_idx]
 
         with torch.no_grad():
             for a in range(0, n_sel, args.eval_batch_size):
                 b = min(a + args.eval_batch_size, n_sel)
-                pos_scores[a:b] = score_stateless(args, model, src_sel[a:b], dst_sel[a:b], ts_sel[a:b]).cpu().numpy()
+                pos_scores[a:b] = score_logits_stateless(
+                    args, model, src_sel[a:b], dst_sel[a:b], ts_sel[a:b]
+                ).cpu().numpy()
 
             flat_src = np.repeat(src_sel, k)
             flat_dst = neg_sel.reshape(-1)
@@ -400,26 +650,91 @@ def evaluate_ranking(
             flat_neg = np.empty(len(flat_src), dtype=np.float64)
             for a in range(0, len(flat_src), args.eval_batch_size):
                 b = min(a + args.eval_batch_size, len(flat_src))
-                flat_neg[a:b] = score_stateless(args, model, flat_src[a:b], flat_dst[a:b], flat_ts[a:b]).cpu().numpy()
+                flat_neg[a:b] = score_logits_stateless(
+                    args, model, flat_src[a:b], flat_dst[a:b], flat_ts[a:b]
+                ).cpu().numpy()
             neg_scores = flat_neg.reshape(n_sel, k)
 
-    nn_mask = new_node_mask[sel_idx]
-    res: dict[str, Any] = {"all": compute_ranking_metrics(pos_scores, neg_scores)}
-    if (~nn_mask).any():
-        res["transductive"] = compute_ranking_metrics(pos_scores[~nn_mask], neg_scores[~nn_mask])
-    if nn_mask.any():
-        res["new_node"] = compute_ranking_metrics(pos_scores[nn_mask], neg_scores[nn_mask])
+    res = stratified_ranking_metrics(
+        pos_scores=pos_scores,
+        neg_scores=neg_scores,
+        new_node_mask=new_node_mask[sel_idx],
+        warm_pair_mask=(None if warm_pair_mask is None else warm_pair_mask[sel_idx]),
+        interaction_types=(None if interaction_types is None else interaction_types[sel_idx]),
+        type_names=type_names,
+    )
     res["evaluated_queries"] = int(n_sel)
     res["total_split_events"] = int(n_total)
     res["seconds"] = time.perf_counter() - t0
     return res
 
 
-def load_split_negatives(args, data, split: str, strategy: str):
+def benchmark_inference_latency(
+    args, model, eval_sampler, eval_pair_index, data, device,
+    tgn_init_backup=None, batch_size: int = 512, num_warmup: int = 3, num_iters: int = 10,
+) -> dict[str, Any]:
+    """Measure inference latency (ms per 512 pairs) and peak eval VRAM."""
+    import torch
+
+    set_context(model, args.model, eval_sampler, eval_pair_index)
+    model.eval()
+    bs = min(int(batch_size), len(data.src_node_ids))
+    src = data.src_node_ids[:bs]
+    dst = data.dst_node_ids[:bs]
+    ts = data.node_interact_times[:bs]
+
+    if args.model == "TGN" and tgn_init_backup is not None:
+        model[0].memory_bank.reload_memory_bank(move_memory_backup(tgn_init_backup, device))
+
+    if device.type == "cuda":
+        torch.cuda.reset_peak_memory_stats(device)
+        torch.cuda.synchronize(device)
+
+    timings_ms: list[float] = []
+    with torch.no_grad():
+        for i in range(num_warmup + num_iters):
+            if device.type == "cuda":
+                torch.cuda.synchronize(device)
+            t0 = time.perf_counter()
+            if args.model == "TGN":
+                ns_e, nd_e = model[0].compute_src_dst_node_temporal_embeddings(
+                    src_node_ids=src, dst_node_ids=dst, node_interact_times=ts,
+                    edge_ids=None, edges_are_positive=False, num_neighbors=args.num_neighbors,
+                )
+                _ = model[1](input_1=ns_e, input_2=nd_e)
+            else:
+                _ = score_logits_stateless(args, model, src, dst, ts)
+            if device.type == "cuda":
+                torch.cuda.synchronize(device)
+            dt_ms = (time.perf_counter() - t0) * 1000.0
+            if i >= num_warmup:
+                timings_ms.append(dt_ms)
+
+    mean_ms = float(np.mean(timings_ms))
+    return {
+        "batch_size": int(bs),
+        "mean_ms": mean_ms,
+        "std_ms": float(np.std(timings_ms)),
+        "ms_per_512_pairs": float(mean_ms * (512.0 / max(bs, 1))),
+        "eval_peak_vram_gib": (
+            float(torch.cuda.max_memory_allocated(device) / 2**30)
+            if device.type == "cuda"
+            else None
+        ),
+    }
+
+
+def load_split_negatives(args, data, split: str, strategy: str, required: bool = True):
     fp = positives_fingerprint(data.src_node_ids, data.dst_node_ids, data.node_interact_times, data.edge_ids)
     path = negative_path(ROOT / args.negatives_dir, split, strategy, DEFAULT_SEEDS[split])
     if not path.exists():
-        raise SystemExit(f"Missing {path.relative_to(ROOT)}. Run: python scripts/make_higgs_negatives.py")
+        if not required:
+            print(f"[warn] Skipping missing negative file: {path.relative_to(ROOT)}")
+            return None
+        raise SystemExit(
+            f"Missing {path.relative_to(ROOT)}. "
+            f"Run: python scripts/make_higgs_negatives.py --dataset {args.dataset}"
+        )
     return load_negatives(path, fp)
 
 
@@ -447,15 +762,33 @@ def main() -> int:
 
     set_random_seed(args.seed)
     torch.set_num_threads(min(4, os.cpu_count() or 1))
-    print(f"[setup] model={args.model} das_mode={args.das_mode if args.model == 'DASDyGFormer' else '-'} "
-          f"seed={args.seed} device={device} run={args.run_name}")
+    shuffle_train = (not args.no_shuffle_train) and (args.model != "TGN")
+    print(
+        f"[setup] dataset={args.dataset} model={args.model} "
+        f"das_mode={args.das_mode if args.model == 'DASDyGFormer' else '-'} "
+        f"static_prior={args.use_static_prior}({args.static_prior_mode}) "
+        f"hist_neg={args.train_hist_neg_ratio:.2f} shuffle={shuffle_train} "
+        f"sel={args.selection_metric} seed={args.seed} device={device} run={args.run_name}"
+    )
 
     S = load_higgs_splits(args.dataset)
     train, val = S.train, S.val
-    val_negs = {
-        s: load_split_negatives(args, val, "val", s)
-        for s in dict.fromkeys([args.val_strategy, *args.extra_val_strategies])
-    }
+    num_types, type_names = detect_interaction_types(args.dataset, S.full.edge_ids, S.edge_features)
+
+    # Ensure every validation strategy required by selection-metric is loaded.
+    req_val_strats = [args.val_strategy, *args.extra_val_strategies]
+    if args.selection_metric in ("harmonic_ap", "mean_ap"):
+        req_val_strats.extend(["random", "historical"])
+    elif args.selection_metric == "random_ap":
+        req_val_strats.append("random")
+    elif args.selection_metric == "historical_ap":
+        req_val_strats.append("historical")
+
+    val_negs = {}
+    for s in dict.fromkeys(req_val_strats):
+        ng = load_split_negatives(args, val, "val", s, required=(s in ("random", "historical", args.val_strategy)))
+        if ng is not None:
+            val_negs[s] = ng
 
     train_sampler = None
     full_sampler = None
@@ -464,27 +797,24 @@ def main() -> int:
         train_sampler = build_self_loop_safe_sampler(train, args.seed)
         full_sampler = build_self_loop_safe_sampler(S.full, args.seed)
 
+    # Always build full_pair_index when --eval-test is set (for Warm/Cold pair stratification across ALL models).
     train_pair_index = None
     full_pair_index = None
-    static_prior = None
     if args.model == "DASDyGFormer":
-        from higgs.das_memory import CausalDirectedPairIndex, StaticSocialPrior
-        print("[setup] building strictly causal directed pair-history indices (train & full)...")
-        train_pair_index = CausalDirectedPairIndex.from_data(train, S.edge_features)
-        full_pair_index = CausalDirectedPairIndex.from_data(S.full, S.edge_features)
-        if args.das_mode == "static_prior":
-            sp_path = ROOT / args.static_prior_path
-            if not sp_path.is_file():
-                raise SystemExit(
-                    f"Missing static prior file {sp_path.relative_to(ROOT)}. "
-                    "Run: python scripts/build_static_prior.py"
-                )
-            static_prior = StaticSocialPrior.from_npy(sp_path)
-            print(f"[setup] loaded {len(static_prior.sorted_keys):,} static follower ties (CPU lookup)")
+        print(f"[setup] building strictly causal pair-history indices (num_types={num_types}: {type_names})...")
+        train_pair_index = CausalDirectedPairIndex.from_data(train, S.edge_features, num_types=num_types)
+        full_pair_index = CausalDirectedPairIndex.from_data(S.full, S.edge_features, num_types=num_types)
+    elif args.eval_test:
+        full_pair_index = CausalDirectedPairIndex.from_data(S.full, S.edge_features, num_types=num_types)
+
+    static_prior = build_static_prior_if_needed(args, S)
 
     model = build_model(
         args, S, train_sampler, device,
-        pair_index=train_pair_index, static_prior=static_prior,
+        pair_index=train_pair_index,
+        static_prior=static_prior,
+        num_interaction_types=num_types,
+        interaction_type_names=type_names,
     )
     n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     print(f"[setup] trainable parameters: {n_params:,}")
@@ -508,32 +838,61 @@ def main() -> int:
             "config": vars(args),
             "environment": env,
             "protocol": {
-                "selection_metric": f"val/{args.val_strategy}/all/average_precision",
+                "selection_metric": args.selection_metric,
                 "metrics": "pooled over split",
                 "negatives_dir": args.negatives_dir,
-                "train_negatives": "random destination from train destinations, RandomState(seed*1000+epoch)",
+                "train_hist_neg_ratio": float(args.train_hist_neg_ratio),
+                "shuffle_train": bool(shuffle_train),
+                "lr_schedule": args.lr_schedule,
+                "warmup_ratio": float(args.warmup_ratio),
+                "num_interaction_types": int(num_types),
+                "interaction_type_names": list(type_names),
             },
             "trainable_parameters": n_params,
             "epochs": [],
         }
         out_dir.mkdir(parents=True, exist_ok=True)
         ckpt_dir.mkdir(parents=True, exist_ok=True)
+
         optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
-        loss_fn = nn.BCELoss()
+        loss_fn = nn.BCEWithLogitsLoss()
         train_dst_pool = np.unique(train.dst_node_ids)
+        train_hist = (
+            _EdgeHistory(train.src_node_ids, train.dst_node_ids, train.node_interact_times)
+            if args.train_hist_neg_ratio > 0.0
+            else None
+        )
+
         n_train = len(train.src_node_ids)
         n_batches = -(-n_train // args.batch_size)
         if args.max_train_batches:
             n_batches = min(n_batches, args.max_train_batches)
-        best_ap, best_epoch, bad = -1.0, -1, 0
+
+        total_steps = max(1, args.epochs * n_batches)
+        scheduler = torch.optim.lr_scheduler.LambdaLR(
+            optimizer,
+            lr_lambda=build_lr_lambda(total_steps, args.lr_schedule, args.warmup_ratio, args.min_lr_ratio),
+        )
+
+        best_score, best_val_ap, best_epoch, bad = -1.0, -1.0, -1, 0
 
         for epoch in range(1, args.epochs + 1):
             set_context(model, args.model, train_sampler, train_pair_index)
             if args.model == "TGN":
                 model[0].memory_bank.__init_memory_bank__()
             model.train()
+
             rng = np.random.RandomState(args.seed * 1000 + epoch)
-            losses: list[float] = []
+            epoch_neg_src, epoch_neg_dst = sample_epoch_train_negatives(
+                train, train_dst_pool, train_hist, args.train_hist_neg_ratio, rng
+            )
+            if shuffle_train:
+                order = rng.permutation(n_train)
+            else:
+                order = np.arange(n_train, dtype=np.int64)
+
+            bce_losses: list[float] = []
+            reg_losses: list[float] = []
             t0 = time.perf_counter()
             if device.type == "cuda":
                 torch.cuda.reset_peak_memory_stats(device)
@@ -541,24 +900,28 @@ def main() -> int:
             for bi in range(n_batches):
                 a = bi * args.batch_size
                 b = min((bi + 1) * args.batch_size, n_train)
-                src = train.src_node_ids[a:b]
-                dst = train.dst_node_ids[a:b]
-                ts = train.node_interact_times[a:b]
-                neg_dst = train_dst_pool[rng.randint(0, len(train_dst_pool), size=b - a)]
+                b_idx = order[a:b]
+                src = train.src_node_ids[b_idx]
+                dst = train.dst_node_ids[b_idx]
+                ts = train.node_interact_times[b_idx]
+                ns = epoch_neg_src[b_idx]
+                nd = epoch_neg_dst[b_idx]
 
                 optimizer.zero_grad(set_to_none=True)
                 try:
                     if args.model == "TGN":
-                        pos, neg = score_tgn_batch(
-                            args, model, src, dst, src, neg_dst, ts, train.edge_ids[a:b]
+                        pos_l, neg_l = score_tgn_batch_logits(
+                            args, model, src, dst, ns, nd, ts, train.edge_ids[b_idx]
                         )
                     else:
-                        pos = score_stateless(args, model, src, dst, ts)
-                        neg = score_stateless(args, model, src, neg_dst, ts)
-                    loss = loss_fn(
-                        torch.cat([pos, neg]),
-                        torch.cat([torch.ones_like(pos), torch.zeros_like(neg)]),
+                        pos_l = score_logits_stateless(args, model, src, dst, ts)
+                        neg_l = score_logits_stateless(args, model, ns, nd, ts)
+                    bce = loss_fn(
+                        torch.cat([pos_l, neg_l]),
+                        torch.cat([torch.ones_like(pos_l), torch.zeros_like(neg_l)]),
                     )
+                    reg = model[0].regularization_loss() if hasattr(model[0], "regularization_loss") else None
+                    loss = bce if reg is None else (bce + reg)
                 except torch.cuda.OutOfMemoryError:
                     raise SystemExit(
                         f"CUDA OOM at batch size {args.batch_size}; retry with --batch-size "
@@ -566,26 +929,25 @@ def main() -> int:
                     )
                 if not torch.isfinite(loss):
                     raise RuntimeError(f"non-finite loss at epoch {epoch} batch {bi}")
+
                 loss.backward()
                 if args.grad_clip > 0:
                     torch.nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip)
                 optimizer.step()
+                scheduler.step()
+
                 if args.model == "TGN":
-                    mb = model[0].memory_bank
-                    mb.detach_memory_bank()
-                    raw_msgs = getattr(mb, "node_raw_messages", None)
-                    if isinstance(raw_msgs, dict):
-                        for nid in np.unique(np.concatenate([src, dst])).tolist():
-                            entries = raw_msgs.get(nid)
-                            if entries:
-                                last = entries[-1]
-                                if isinstance(last, tuple) and len(last) == 2 and hasattr(last[0], "detach"):
-                                    raw_msgs[nid] = [(last[0].detach(), last[1])]
-                                elif hasattr(last, "detach"):
-                                    raw_msgs[nid] = [last.detach()]
-                losses.append(float(loss.item()))
+                    detach_tgn_memory_fast(model[0].memory_bank, src, dst)
+
+                bce_losses.append(float(bce.item()))
+                reg_losses.append(0.0 if reg is None else float(reg.item()))
                 if bi % 200 == 0:
-                    print(f"  epoch {epoch} batch {bi:>5}/{n_batches} loss={losses[-1]:.4f}", flush=True)
+                    cur_lr = optimizer.param_groups[0]["lr"]
+                    print(
+                        f"  epoch {epoch} batch {bi:>5}/{n_batches} "
+                        f"bce={bce_losses[-1]:.4f} reg={reg_losses[-1]:.5f} lr={cur_lr:.2e}",
+                        flush=True,
+                    )
 
             train_sec = time.perf_counter() - t0
             tgn_train_backup = None
@@ -603,23 +965,33 @@ def main() -> int:
                 if s_idx == 0:
                     tgn_val_backup = end_bak
 
-            sel = val_res[args.val_strategy]["all"]["average_precision"]
-            improved = sel > best_ap
+            sel_score = compute_selection_score(val_res, args)
+            rand_val_ap = float(val_res.get("random", val_res[args.val_strategy])["all"]["average_precision"])
+            improved = sel_score > best_score
             das_snapshot = (
                 model[0].export_interpretable_params()
                 if args.model == "DASDyGFormer"
                 else None
             )
+            fusion_snapshot = (
+                model[1].export_interpretable_params()
+                if hasattr(model[1], "export_interpretable_params")
+                else None
+            )
+
             if improved:
-                best_ap, best_epoch, bad = sel, epoch, 0
+                best_score, best_val_ap, best_epoch, bad = sel_score, rand_val_ap, epoch, 0
                 payload: dict[str, Any] = {
                     "model_state_dict": model.state_dict(),
                     "epoch": epoch,
                     "config": vars(args),
                     "val": val_res,
+                    "selection_score": sel_score,
                 }
                 if das_snapshot is not None:
                     payload["das_params"] = das_snapshot
+                if fusion_snapshot is not None:
+                    payload["static_fusion_params"] = fusion_snapshot
                 if tgn_val_backup is not None:
                     payload["tgn_val_memory_backup"] = tgn_val_backup
                 tmp_ckpt = ckpt_path.with_suffix(".pt.tmp")
@@ -630,9 +1002,12 @@ def main() -> int:
 
             rec: dict[str, Any] = {
                 "epoch": epoch,
-                "train_mean_bce": float(np.mean(losses)),
-                "train_batches": len(losses),
+                "train_mean_bce": float(np.mean(bce_losses)),
+                "train_mean_reg": float(np.mean(reg_losses)),
+                "train_batches": len(bce_losses),
                 "train_seconds": train_sec,
+                "lr_end": float(optimizer.param_groups[0]["lr"]),
+                "selection_score": float(sel_score),
                 "val": val_res,
                 "improved": improved,
                 "peak_vram_gib": (
@@ -643,20 +1018,32 @@ def main() -> int:
             }
             if das_snapshot is not None:
                 rec["das_params"] = das_snapshot
+            if fusion_snapshot is not None:
+                rec["static_fusion_params"] = fusion_snapshot
             log["epochs"].append(rec)
-            log.update(best_epoch=best_epoch, best_val_ap=best_ap)
+            log.update(
+                best_epoch=best_epoch,
+                best_val_ap=best_val_ap,
+                best_selection_score=best_score,
+            )
             log_path.write_text(json.dumps(log, indent=2), encoding="utf-8")
 
-            v = val_res[args.val_strategy]
-            extra_str = ""
-            if "historical" in val_res and args.val_strategy != "historical":
-                extra_str = f" | hist_AP={val_res['historical']['all']['average_precision']:.4f}"
+            v_rand = val_res.get("random", val_res[args.val_strategy])
+            extra_parts = []
+            for st in ("historical", "inductive"):
+                if st in val_res:
+                    extra_parts.append(
+                        f"{st[:4]}_AP={val_res[st]['all']['average_precision']:.4f} "
+                        f"(AUC={val_res[st]['all']['roc_auc']:.4f})"
+                    )
+            extra_str = (" | " + " | ".join(extra_parts)) if extra_parts else ""
             print(
-                f"[epoch {epoch}] train_bce={rec['train_mean_bce']:.4f} ({train_sec:.0f}s) | "
-                f"val AP all={v['all']['average_precision']:.4f} "
-                f"trans={v.get('transductive', {}).get('average_precision', float('nan')):.4f} "
-                f"new={v.get('new_node', {}).get('average_precision', float('nan')):.4f} "
-                f"AUC={v['all']['roc_auc']:.4f}{extra_str} "
+                f"[epoch {epoch}] bce={rec['train_mean_bce']:.4f} ({train_sec:.0f}s) | "
+                f"val rand AP={v_rand['all']['average_precision']:.4f} "
+                f"trans={v_rand.get('transductive', {}).get('average_precision', float('nan')):.4f} "
+                f"new={v_rand.get('new_node', {}).get('average_precision', float('nan')):.4f} "
+                f"AUC={v_rand['all']['roc_auc']:.4f}{extra_str} | "
+                f"sel({args.selection_metric})={sel_score:.4f} "
                 f"{'*best*' if improved else f'(no gain {bad}/{args.patience})'}",
                 flush=True,
             )
@@ -665,8 +1052,20 @@ def main() -> int:
                 break
 
         log["finished"] = True
+        log["efficiency_train"] = {
+            "trainable_parameters": int(n_params),
+            "epochs_run": int(len(log["epochs"])),
+            "mean_epoch_seconds": float(np.mean([e["train_seconds"] for e in log["epochs"]])),
+            "total_train_seconds": float(sum(e["train_seconds"] for e in log["epochs"])),
+            "peak_train_vram_gib": (
+                max((e["peak_vram_gib"] for e in log["epochs"] if e["peak_vram_gib"] is not None), default=None)
+            ),
+        }
         log_path.write_text(json.dumps(log, indent=2), encoding="utf-8")
-        print(f"[done] best epoch {best_epoch}, val AP {best_ap:.4f} -> {ckpt_path.relative_to(ROOT)}")
+        print(
+            f"[done] best epoch {best_epoch}, sel={best_score:.4f}, val rand AP={best_val_ap:.4f} "
+            f"-> {ckpt_path.relative_to(ROOT)}"
+        )
 
     if args.eval_test:
         if args.smoke:
@@ -679,32 +1078,62 @@ def main() -> int:
             test.src_node_ids, test.dst_node_ids, test.node_interact_times, test.edge_ids
         )
 
+        # Precompute Warm/Cold pair mask and interaction types on test split.
+        _, _, warm_mk = full_pair_index.query_pairs(
+            test.src_node_ids, test.dst_node_ids, test.node_interact_times, max_events_per_pair=1
+        )
+        test_warm_mask = warm_mk[:, 0]
+        test_types = decode_interaction_types(test.edge_ids, S.edge_features, num_types=num_types)
+
         rep: dict[str, Any] = {
             "run_name": args.run_name,
+            "dataset": args.dataset,
             "model": args.model,
             "das_mode": args.das_mode if args.model == "DASDyGFormer" else None,
+            "use_static_prior": bool(args.use_static_prior),
+            "static_prior_source": (static_prior.source_desc if static_prior is not None else None),
+            "static_prior_num_edges": (static_prior.num_edges if static_prior is not None else None),
+            "train_hist_neg_ratio": float(args.train_hist_neg_ratio),
+            "selection_metric": args.selection_metric,
             "seed": int(args.seed),
             "checkpoint": str(ckpt_path.relative_to(ROOT)),
             "best_epoch": int(state["epoch"]),
+            "test_events": int(len(test.src_node_ids)),
+            "warm_pair_events": int(test_warm_mask.sum()),
+            "cold_pair_events": int((~test_warm_mask).sum()),
             "environment": env,
             "results": {},
             "ranking_results": {},
         }
         if args.model == "DASDyGFormer":
             rep["das_params"] = model[0].export_interpretable_params()
+        if hasattr(model[1], "export_interpretable_params"):
+            rep["static_fusion_params"] = model[1].export_interpretable_params()
 
+        hist_neg_for_diag = None
         for strategy in args.test_strategies:
-            ng = load_split_negatives(args, test, "test", strategy)
+            ng = load_split_negatives(
+                args, test, "test", strategy, required=(strategy in ("random", "historical"))
+            )
+            if ng is None:
+                continue
+            if strategy == "historical":
+                hist_neg_for_diag = ng
+
             r, _ = evaluate_binary(
                 args, model, full_sampler, full_pair_index, test, S.test_new_node_mask,
                 ng, device, tgn_init_backup=tgn_val_backup,
+                warm_pair_mask=test_warm_mask,
+                interaction_types=test_types,
+                type_names=type_names,
             )
             rep["results"][strategy] = r
+            inv_rate = r["score_distribution"]["paired_inversion_rate"]
             print(
                 f"[test/{strategy}] AP all={r['all']['average_precision']:.4f} "
                 f"trans={r['transductive']['average_precision']:.4f} "
                 f"new={r['new_node']['average_precision']:.4f} "
-                f"AUC={r['all']['roc_auc']:.4f}"
+                f"AUC={r['all']['roc_auc']:.4f} inv={inv_rate:.3f}"
             )
 
             if not args.skip_ranking:
@@ -717,6 +1146,9 @@ def main() -> int:
                     rr = evaluate_ranking(
                         args, model, full_sampler, full_pair_index, test, S.test_new_node_mask,
                         rng_obj, device, tgn_init_backup=tgn_val_backup,
+                        warm_pair_mask=test_warm_mask,
+                        interaction_types=test_types,
+                        type_names=type_names,
                     )
                     rep["ranking_results"][strategy] = rr
                     print(
@@ -726,8 +1158,45 @@ def main() -> int:
                         f"trans={rr['transductive']['hits@10']:.4f} new={rr['new_node']['hits@10']:.4f}"
                     )
                 else:
-                    print(f"[warn] Ranking candidate file missing: {rpath.relative_to(ROOT)} "
-                          "(run scripts/make_ranking_negatives.py to enable MRR/Hits@10)")
+                    print(
+                        f"[warn] Ranking candidate file missing: {rpath.relative_to(ROOT)} "
+                        f"(run scripts/make_ranking_negatives.py --dataset {args.dataset})"
+                    )
+
+        # Attention entropy & bias-coverage diagnostics for DASDyGFormer.
+        if args.model == "DASDyGFormer":
+            set_context(model, args.model, full_sampler, full_pair_index)
+            diag_idx = select_eval_indices(len(test.src_node_ids), 512)
+            diag_out: dict[str, Any] = {
+                "positive": model[0].extract_attention_diagnostics(
+                    test.src_node_ids[diag_idx],
+                    test.dst_node_ids[diag_idx],
+                    test.node_interact_times[diag_idx],
+                )
+            }
+            if hist_neg_for_diag is not None:
+                diag_out["historical_negative"] = model[0].extract_attention_diagnostics(
+                    hist_neg_for_diag.neg_src[diag_idx],
+                    hist_neg_for_diag.neg_dst[diag_idx],
+                    test.node_interact_times[diag_idx],
+                )
+            rep["attention_diagnostics"] = diag_out
+
+        # Efficiency & latency benchmark.
+        eff: dict[str, Any] = {
+            "trainable_parameters": int(n_params),
+            **(log.get("efficiency_train", {})),
+        }
+        if not args.skip_latency_bench:
+            eff["inference_latency"] = benchmark_inference_latency(
+                args, model, full_sampler, full_pair_index, test, device,
+                tgn_init_backup=tgn_val_backup,
+            )
+            print(
+                f"[efficiency] params={n_params:,} | "
+                f"infer={eff['inference_latency']['ms_per_512_pairs']:.1f} ms / 512 pairs"
+            )
+        rep["efficiency"] = eff
 
         tmp_test = test_path.with_suffix(".json.tmp")
         tmp_test.write_text(json.dumps(rep, indent=2), encoding="utf-8")
