@@ -80,3 +80,4 @@ def test_pooled_metrics_against_hand_values():
     assert m["average_precision"] == pytest.approx((1 + 2 / 3) / 2)
     exp_bce = -np.mean(np.log([0.9, 0.8, 0.9, 0.15]))
     assert m["bce"] == pytest.approx(exp_bce)
+

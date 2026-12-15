@@ -147,3 +147,11 @@ mlruns/
 *.pt
 *.pth
 *.ckpt
+# Heavy artifacts
+checkpoints/
+processed_data/
+outputs/higgs/negatives/
+*.pt
+*.npy
+*.npz
+*.zip
