@@ -55,11 +55,20 @@ from higgs.ranking_metrics import (  # noqa: E402
 from higgs.splits import load_higgs_splits  # noqa: E402
 
 
-def _detect_num_types(edge_ids: np.ndarray, edge_raw_features: np.ndarray) -> tuple[int, tuple[str, ...]]:
+DATASET_TYPE_NAMES = {
+    "higgs": ("RT", "RE", "MT"),
+    "mathoverflow": ("a2q", "c2q", "c2a"),
+    "sx-mathoverflow": ("a2q", "c2q", "c2a"),
+    "askubuntu": ("a2q", "c2q", "c2a"),
+}
+
+
+def _detect_num_types(dataset: str, edge_ids: np.ndarray, edge_raw_features: np.ndarray) -> tuple[int, tuple[str, ...]]:
     if edge_raw_features.shape[1] >= 3:
         sample = edge_raw_features[edge_ids[: min(2048, len(edge_ids))], :3]
         if np.all(sample.sum(axis=1) > 0.5) and np.all((sample == 0.0) | (sample == 1.0)):
-            return 3, INTERACTION_TYPES
+            names = DATASET_TYPE_NAMES.get(dataset.lower(), INTERACTION_TYPES)
+            return len(names), names
     return 1, ("ALL",)
 
 
@@ -424,7 +433,7 @@ def main() -> int:
 
     print(f"[setup] Loading dataset splits for {args.dataset}...")
     splits = load_higgs_splits(dataset_name=args.dataset)
-    num_types, type_names = _detect_num_types(splits.full.edge_ids, splits.edge_features)
+    num_types, type_names = _detect_num_types(args.dataset, splits.full.edge_ids, splits.edge_features)
 
     print(f"[setup] Building strictly causal indices (num_types={num_types}: {type_names})...")
     train_index = CausalDirectedPairIndex.from_data(splits.train, splits.edge_features, num_types=num_types)
