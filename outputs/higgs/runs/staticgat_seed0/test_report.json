@@ -1,0 +1,139 @@
+{
+  "run_name": "staticgat_seed0",
+  "model": "StaticGAT",
+  "das_mode": null,
+  "seed": 0,
+  "checkpoint": "checkpoints/higgs/runs/staticgat_seed0/best.pt",
+  "best_epoch": 3,
+  "environment": {
+    "python": "3.10.22",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "gpu": "Tesla T4",
+    "git_commit": null,
+    "git_dirty": false,
+    "host": "1ab88b7368d0"
+  },
+  "results": {
+    "random": {
+      "all": {
+        "events": 84460,
+        "average_precision": 0.6435248239298499,
+        "roc_auc": 0.6739635443041666,
+        "bce": 2.5239008244320194,
+        "mean_pos_prob": 0.4527081114644276,
+        "mean_neg_prob": 0.24795708351790394
+      },
+      "transductive": {
+        "events": 11138,
+        "average_precision": 0.9100218214458209,
+        "roc_auc": 0.8942960835997931,
+        "bce": 1.3781617833387179,
+        "mean_pos_prob": 0.5944186871296054,
+        "mean_neg_prob": 0.04454842105643397
+      },
+      "new_node": {
+        "events": 73322,
+        "average_precision": 0.5937836027124105,
+        "roc_auc": 0.633028651825417,
+        "bce": 2.6979446508374263,
+        "mean_pos_prob": 0.43118152474067817,
+        "mean_neg_prob": 0.27885593628372934
+      },
+      "seconds": 9.00801221599977
+    },
+    "historical": {
+      "all": {
+        "events": 84460,
+        "average_precision": 0.4153359625987667,
+        "roc_auc": 0.2929177518762341,
+        "bce": 3.752441499604671,
+        "mean_pos_prob": 0.4527081114644276,
+        "mean_neg_prob": 0.7033744668033916
+      },
+      "transductive": {
+        "events": 11138,
+        "average_precision": 0.46907986617736736,
+        "roc_auc": 0.4560355038848723,
+        "bce": 2.8334195440061043,
+        "mean_pos_prob": 0.5944186871296054,
+        "mean_neg_prob": 0.6965422971520244
+      },
+      "new_node": {
+        "events": 73322,
+        "average_precision": 0.4329001546923359,
+        "roc_auc": 0.2681078902914471,
+        "bce": 3.8920458003801124,
+        "mean_pos_prob": 0.43118152474067817,
+        "mean_neg_prob": 0.7044123095460463
+      },
+      "seconds": 9.018003778997809
+    }
+  },
+  "ranking_results": {
+    "random": {
+      "all": {
+        "mrr": 0.1535968443680959,
+        "hits@1": 0.0777,
+        "hits@3": 0.1023,
+        "hits@10": 0.3813,
+        "mean_rank": 17.7411,
+        "num_queries": 10000,
+        "num_negatives_per_query": 50
+      },
+      "transductive": {
+        "mrr": 0.6218756786211332,
+        "hits@1": 0.506859756097561,
+        "hits@3": 0.694359756097561,
+        "hits@10": 0.8361280487804879,
+        "mean_rank": 5.709984756097561,
+        "num_queries": 1312,
+        "num_negatives_per_query": 50
+      },
+      "new_node": {
+        "mrr": 0.08288070365216765,
+        "hits@1": 0.01289134438305709,
+        "hits@3": 0.01289134438305709,
+        "hits@10": 0.31261510128913444,
+        "mean_rank": 19.55795349907919,
+        "num_queries": 8688,
+        "num_negatives_per_query": 50
+      },
+      "evaluated_queries": 10000,
+      "total_split_events": 84460,
+      "seconds": 26.85590844699982
+    },
+    "historical": {
+      "all": {
+        "mrr": 0.10164461507188698,
+        "hits@1": 0.0263,
+        "hits@3": 0.036,
+        "hits@10": 0.3863,
+        "mean_rank": 21.02925,
+        "num_queries": 10000,
+        "num_negatives_per_query": 50
+      },
+      "transductive": {
+        "mrr": 0.21504372826138105,
+        "hits@1": 0.11509146341463415,
+        "hits@3": 0.18826219512195122,
+        "hits@10": 0.4336890243902439,
+        "mean_rank": 15.229039634146341,
+        "num_queries": 1312,
+        "num_negatives_per_query": 50
+      },
+      "new_node": {
+        "mrr": 0.08451988711325252,
+        "hits@1": 0.01289134438305709,
+        "hits@3": 0.013006445672191528,
+        "hits@10": 0.3791436464088398,
+        "mean_rank": 21.90515653775322,
+        "num_queries": 8688,
+        "num_negatives_per_query": 50
+      },
+      "evaluated_queries": 10000,
+      "total_split_events": 84460,
+      "seconds": 26.87218963900159
+    }
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "run_name": "dygformer_seed0_v2",
+  "model": "DyGFormer",
+  "das_mode": null,
+  "seed": 0,
+  "checkpoint": "checkpoints/higgs/runs/dygformer_seed0_v2/best.pt",
+  "best_epoch": 17,
+  "environment": {
+    "python": "3.10.22",
+    "torch": "2.14.1+cu132",
+    "cuda": "13.2",
+    "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "git_commit": "d8225db6a1c45d6b6f722f72dc9aa59648007f63",
+    "git_dirty": true,
+    "host": "ARMA"
+  },
+  "results": {
+    "random": {
+      "all": {
+        "events": 84460,
+        "average_precision": 0.9369236013011698,
+        "roc_auc": 0.9199467475366482,
+        "bce": 0.3435131784747031,
+        "mean_pos_prob": 0.8205421395124588,
+        "mean_neg_prob": 0.21637152667141252
+      },
+      "transductive": {
+        "events": 11138,
+        "average_precision": 0.9586996987180818,
+        "roc_auc": 0.9437516946106601,
+        "bce": 0.28431163253910235,
+        "mean_pos_prob": 0.8715452930427958,
+        "mean_neg_prob": 0.22301502963640082
+      },
+      "new_node": {
+        "events": 73322,
+        "average_precision": 0.933290164305768,
+        "roc_auc": 0.9164377166702352,
+        "bce": 0.35250620674221794,
+        "mean_pos_prob": 0.8127944904573199,
+        "mean_neg_prob": 0.21536234339730598
+      },
+      "seconds": 29.275178481002513
+    },
+    "historical": {
+      "all": {
+        "events": 84460,
+        "average_precision": 0.43685993326659284,
+        "roc_auc": 0.2723072310059214,
+        "bce": 3.5896055899981594,
+        "mean_pos_prob": 0.8205421395124588,
+        "mean_neg_prob": 0.9954215337272901
+      },
+      "transductive": {
+        "events": 11138,
+        "average_precision": 0.4993690025512554,
+        "roc_auc": 0.3773227068461642,
+        "bce": 3.5326518427480087,
+        "mean_pos_prob": 0.8715452930427958,
+        "mean_neg_prob": 0.9953449913684375
+      },
+      "new_node": {
+        "events": 73322,
+        "average_precision": 0.4275056549755261,
+        "roc_auc": 0.2563608762366803,
+        "bce": 3.5982571657444873,
+        "mean_pos_prob": 0.8127944904573199,
+        "mean_neg_prob": 0.99543316091685
+      },
+      "seconds": 28.22086531399691
+    }
+  },
+  "ranking_results": {
+    "random": {
+      "all": {
+        "mrr": 0.7842353783914914,
+        "hits@1": 0.73,
+        "hits@3": 0.8099,
+        "hits@10": 0.8878,
+        "mean_rank": 4.93625,
+        "num_queries": 10000,
+        "num_negatives_per_query": 50
+      },
+      "transductive": {
+        "mrr": 0.824107719087471,
+        "hits@1": 0.7698170731707317,
+        "hits@3": 0.8582317073170732,
+        "hits@10": 0.9153963414634146,
+        "mean_rank": 3.7103658536585367,
+        "num_queries": 1312,
+        "num_negatives_per_query": 50
+      },
+      "new_node": {
+        "mrr": 0.7782141409383232,
+        "hits@1": 0.723987108655617,
+        "hits@3": 0.8026012891344383,
+        "hits@10": 0.8836325966850829,
+        "mean_rank": 5.121374309392265,
+        "num_queries": 8688,
+        "num_negatives_per_query": 50
+      },
+      "evaluated_queries": 10000,
+      "total_split_events": 84460,
+      "seconds": 74.793275146003
+    },
+    "historical": {
+      "all": {
+        "mrr": 0.4873087894876491,
+        "hits@1": 0.3989,
+        "hits@3": 0.4986,
+        "hits@10": 0.6932,
+        "mean_rank": 11.68085,
+        "num_queries": 10000,
+        "num_negatives_per_query": 50
+      },
+      "transductive": {
+        "mrr": 0.5033988233997169,
+        "hits@1": 0.4009146341463415,
+        "hits@3": 0.5251524390243902,
+        "hits@10": 0.7454268292682927,
+        "mean_rank": 9.973704268292684,
+        "num_queries": 1312,
+        "num_negatives_per_query": 50
+      },
+      "new_node": {
+        "mrr": 0.48487898694475856,
+        "hits@1": 0.3985957642725598,
+        "hits@3": 0.4945902394106814,
+        "hits@10": 0.6853130755064457,
+        "mean_rank": 11.938651012891345,
+        "num_queries": 8688,
+        "num_negatives_per_query": 50
+      },
+      "evaluated_queries": 10000,
+      "total_split_events": 84460,
+      "seconds": 77.09963000900461
+    }
+  }
+}

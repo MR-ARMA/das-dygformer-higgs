@@ -1,0 +1,139 @@
+{
+  "run_name": "graphmixer_seed0",
+  "model": "GraphMixer",
+  "das_mode": null,
+  "seed": 0,
+  "checkpoint": "checkpoints/higgs/runs/graphmixer_seed0/best.pt",
+  "best_epoch": 3,
+  "environment": {
+    "python": "3.10.22",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "gpu": "Tesla T4",
+    "git_commit": null,
+    "git_dirty": false,
+    "host": "1ab88b7368d0"
+  },
+  "results": {
+    "random": {
+      "all": {
+        "events": 84460,
+        "average_precision": 0.9063085825933714,
+        "roc_auc": 0.9113539066198661,
+        "bce": 0.397386829641273,
+        "mean_pos_prob": 0.7790489746908684,
+        "mean_neg_prob": 0.17269956022707192
+      },
+      "transductive": {
+        "events": 11138,
+        "average_precision": 0.9182224366083072,
+        "roc_auc": 0.9101427226127137,
+        "bce": 0.3872915921893987,
+        "mean_pos_prob": 0.7716576212210707,
+        "mean_neg_prob": 0.2045382902230703
+      },
+      "new_node": {
+        "events": 73322,
+        "average_precision": 0.9047551389670767,
+        "roc_auc": 0.9116581261609622,
+        "bce": 0.3989203496589888,
+        "mean_pos_prob": 0.780171760416116,
+        "mean_neg_prob": 0.16786308857196938
+      },
+      "seconds": 29.104533621000883
+    },
+    "historical": {
+      "all": {
+        "events": 84460,
+        "average_precision": 0.7482994987609758,
+        "roc_auc": 0.7308692445926479,
+        "bce": 0.8733388435176432,
+        "mean_pos_prob": 0.7790489746908684,
+        "mean_neg_prob": 0.5337908718102704
+      },
+      "transductive": {
+        "events": 11138,
+        "average_precision": 0.7318063097488441,
+        "roc_auc": 0.7217959513198029,
+        "bce": 0.8743830147150359,
+        "mean_pos_prob": 0.7716576212210707,
+        "mean_neg_prob": 0.5392481128802742
+      },
+      "new_node": {
+        "events": 73322,
+        "average_precision": 0.7508125324710563,
+        "roc_auc": 0.7322001971079609,
+        "bce": 0.8731802283844423,
+        "mean_pos_prob": 0.780171760416116,
+        "mean_neg_prob": 0.5329618879986218
+      },
+      "seconds": 29.7257907839994
+    }
+  },
+  "ranking_results": {
+    "random": {
+      "all": {
+        "mrr": 0.5661421141649063,
+        "hits@1": 0.4302,
+        "hits@3": 0.612,
+        "hits@10": 0.8908,
+        "mean_rank": 5.30055,
+        "num_queries": 10000,
+        "num_negatives_per_query": 50
+      },
+      "transductive": {
+        "mrr": 0.6352100739284999,
+        "hits@1": 0.5358231707317073,
+        "hits@3": 0.663109756097561,
+        "hits@10": 0.8689024390243902,
+        "mean_rank": 5.331554878048781,
+        "num_queries": 1312,
+        "num_negatives_per_query": 50
+      },
+      "new_node": {
+        "mrr": 0.5557119618617486,
+        "hits@1": 0.41424953959484345,
+        "hits@3": 0.6042817679558011,
+        "hits@10": 0.8941068139963168,
+        "mean_rank": 5.295867863720074,
+        "num_queries": 8688,
+        "num_negatives_per_query": 50
+      },
+      "evaluated_queries": 10000,
+      "total_split_events": 84460,
+      "seconds": 86.98440704399763
+    },
+    "historical": {
+      "all": {
+        "mrr": 0.2975493156871482,
+        "hits@1": 0.1961,
+        "hits@3": 0.267,
+        "hits@10": 0.5879,
+        "mean_rank": 13.2991,
+        "num_queries": 10000,
+        "num_negatives_per_query": 50
+      },
+      "transductive": {
+        "mrr": 0.26435530423726444,
+        "hits@1": 0.1676829268292683,
+        "hits@3": 0.2339939024390244,
+        "hits@10": 0.5236280487804879,
+        "mean_rank": 15.1875,
+        "num_queries": 1312,
+        "num_negatives_per_query": 50
+      },
+      "new_node": {
+        "mrr": 0.3025620393315136,
+        "hits@1": 0.20039134438305709,
+        "hits@3": 0.2719843462246777,
+        "hits@10": 0.5976058931860037,
+        "mean_rank": 13.013927255985267,
+        "num_queries": 8688,
+        "num_negatives_per_query": 50
+      },
+      "evaluated_queries": 10000,
+      "total_split_events": 84460,
+      "seconds": 89.26597481399949
+    }
+  }
+}

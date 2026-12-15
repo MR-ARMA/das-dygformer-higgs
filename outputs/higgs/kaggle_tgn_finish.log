@@ -1,0 +1,148 @@
+[   0.0m] [TGN bs=200] [setup] model=TGN das_mode=- seed=0 device=cuda:0 run=tgn_seed0
+[   0.1m] [TGN bs=200] The dataset has 563069 interactions, involving 304691 different nodes
+[   0.1m] [TGN bs=200] The training dataset has 272248 interactions, involving 171986 different nodes
+[   0.1m] [TGN bs=200] The validation dataset has 84460 interactions, involving 69629 different nodes
+[   0.1m] [TGN bs=200] The test dataset has 84460 interactions, involving 66160 different nodes
+[   0.1m] [TGN bs=200] The new node validation dataset has 73381 interactions, involving 64196 different nodes
+[   0.1m] [TGN bs=200] The new node test dataset has 73322 interactions, involving 61303 different nodes
+[   0.1m] [TGN bs=200] 30469 nodes were used for the inductive testing, i.e. are never seen during training
+[   0.1m] [TGN bs=200] [setup] building neighbour samplers (train-only and full stream)...
+[   0.2m] [TGN bs=200] [setup] trainable parameters: 963,969
+[   0.4m] [TGN bs=200]   epoch 1 batch     0/1362 loss=0.6936
+[   0.4m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[   0.4m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[   0.4m] [TGN bs=200]   if p.grad is not None:
+[   1.8m] [TGN bs=200]   epoch 1 batch   200/1362 loss=0.6741
+[   3.9m] [TGN bs=200]   epoch 1 batch   400/1362 loss=0.5807
+[   6.6m] [TGN bs=200]   epoch 1 batch   600/1362 loss=0.5173
+[  10.1m] [TGN bs=200]   epoch 1 batch   800/1362 loss=0.4363
+[  14.3m] [TGN bs=200]   epoch 1 batch  1000/1362 loss=0.3920
+[  19.3m] [TGN bs=200]   epoch 1 batch  1200/1362 loss=0.4630
+[  36.1m] [TGN bs=200] [epoch 1] train_bce=0.5391 (1411s) | val AP all=0.8319 trans=0.8526 new=0.8287 AUC=0.7905 | hist_AP=0.5965 *best*
+[  36.1m] [TGN bs=200]   epoch 2 batch     0/1362 loss=0.7538
+[  36.1m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[  36.1m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[  36.1m] [TGN bs=200]   if p.grad is not None:
+[  37.8m] [TGN bs=200]   epoch 2 batch   200/1362 loss=0.5025
+[  40.2m] [TGN bs=200]   epoch 2 batch   400/1362 loss=0.2990
+[  43.3m] [TGN bs=200]   epoch 2 batch   600/1362 loss=0.4218
+[  47.1m] [TGN bs=200]   epoch 2 batch   800/1362 loss=0.3884
+[  51.6m] [TGN bs=200]   epoch 2 batch  1000/1362 loss=0.4002
+[  56.9m] [TGN bs=200]   epoch 2 batch  1200/1362 loss=0.4518
+[  75.0m] [TGN bs=200] [epoch 2] train_bce=0.4393 (1537s) | val AP all=0.8617 trans=0.8896 new=0.8573 AUC=0.8188 | hist_AP=0.6016 *best*
+[  75.1m] [TGN bs=200]   epoch 3 batch     0/1362 loss=0.7605
+[  75.1m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[  75.1m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[  75.1m] [TGN bs=200]   if p.grad is not None:
+[  76.7m] [TGN bs=200]   epoch 3 batch   200/1362 loss=0.3975
+[  79.1m] [TGN bs=200]   epoch 3 batch   400/1362 loss=0.2538
+[  82.1m] [TGN bs=200]   epoch 3 batch   600/1362 loss=0.4309
+[  85.9m] [TGN bs=200]   epoch 3 batch   800/1362 loss=0.3976
+[  90.5m] [TGN bs=200]   epoch 3 batch  1000/1362 loss=0.4050
+[  95.9m] [TGN bs=200]   epoch 3 batch  1200/1362 loss=0.4530
+[ 114.0m] [TGN bs=200] [epoch 3] train_bce=0.4296 (1544s) | val AP all=0.8451 trans=0.8772 new=0.8400 AUC=0.7999 | hist_AP=0.5998 (no gain 1/4)
+[ 114.0m] [TGN bs=200]   epoch 4 batch     0/1362 loss=0.7615
+[ 114.0m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[ 114.0m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[ 114.0m] [TGN bs=200]   if p.grad is not None:
+[ 115.6m] [TGN bs=200]   epoch 4 batch   200/1362 loss=0.4963
+[ 118.1m] [TGN bs=200]   epoch 4 batch   400/1362 loss=0.2895
+[ 121.3m] [TGN bs=200]   epoch 4 batch   600/1362 loss=0.4021
+[ 125.1m] [TGN bs=200]   epoch 4 batch   800/1362 loss=0.4030
+[ 129.8m] [TGN bs=200]   epoch 4 batch  1000/1362 loss=0.3869
+[ 135.3m] [TGN bs=200]   epoch 4 batch  1200/1362 loss=0.4576
+[ 154.5m] [TGN bs=200] [epoch 4] train_bce=0.4374 (1586s) | val AP all=0.8631 trans=0.8970 new=0.8578 AUC=0.8202 | hist_AP=0.5986 *best*
+[ 154.5m] [TGN bs=200]   epoch 5 batch     0/1362 loss=0.7662
+[ 154.5m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[ 154.5m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[ 154.5m] [TGN bs=200]   if p.grad is not None:
+[ 156.5m] [TGN bs=200]   epoch 5 batch   200/1362 loss=0.5555
+[ 159.2m] [TGN bs=200]   epoch 5 batch   400/1362 loss=0.2709
+[ 162.6m] [TGN bs=200]   epoch 5 batch   600/1362 loss=0.3741
+[ 166.8m] [TGN bs=200]   epoch 5 batch   800/1362 loss=0.3900
+[ 171.9m] [TGN bs=200]   epoch 5 batch  1000/1362 loss=0.3806
+[ 177.8m] [TGN bs=200]   epoch 5 batch  1200/1362 loss=0.4817
+[ 197.2m] [TGN bs=200] [epoch 5] train_bce=0.4277 (1718s) | val AP all=0.8602 trans=0.8948 new=0.8547 AUC=0.8141 | hist_AP=0.6003 (no gain 1/4)
+[ 197.2m] [TGN bs=200]   epoch 6 batch     0/1362 loss=0.7763
+[ 197.2m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[ 197.2m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[ 197.2m] [TGN bs=200]   if p.grad is not None:
+[ 199.0m] [TGN bs=200]   epoch 6 batch   200/1362 loss=0.4997
+[ 201.7m] [TGN bs=200]   epoch 6 batch   400/1362 loss=0.2868
+[ 205.5m] [TGN bs=200]   epoch 6 batch   600/1362 loss=0.4156
+[ 210.0m] [TGN bs=200]   epoch 6 batch   800/1362 loss=0.4150
+[ 215.3m] [TGN bs=200]   epoch 6 batch  1000/1362 loss=0.3954
+[ 221.3m] [TGN bs=200]   epoch 6 batch  1200/1362 loss=0.4337
+[ 240.3m] [TGN bs=200] [epoch 6] train_bce=0.4202 (1760s) | val AP all=0.8773 trans=0.9111 new=0.8720 AUC=0.8344 | hist_AP=0.6122 *best*
+[ 240.4m] [TGN bs=200]   epoch 7 batch     0/1362 loss=0.7636
+[ 240.4m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[ 240.4m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[ 240.4m] [TGN bs=200]   if p.grad is not None:
+[ 242.2m] [TGN bs=200]   epoch 7 batch   200/1362 loss=0.4567
+[ 244.7m] [TGN bs=200]   epoch 7 batch   400/1362 loss=0.3092
+[ 248.0m] [TGN bs=200]   epoch 7 batch   600/1362 loss=0.4114
+[ 252.2m] [TGN bs=200]   epoch 7 batch   800/1362 loss=0.3542
+[ 257.3m] [TGN bs=200]   epoch 7 batch  1000/1362 loss=0.3838
+[ 263.2m] [TGN bs=200]   epoch 7 batch  1200/1362 loss=0.4380
+[ 282.1m] [TGN bs=200] [epoch 7] train_bce=0.4066 (1684s) | val AP all=0.8605 trans=0.8952 new=0.8550 AUC=0.8182 | hist_AP=0.6044 (no gain 1/4)
+[ 282.2m] [TGN bs=200]   epoch 8 batch     0/1362 loss=0.7647
+[ 282.2m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[ 282.2m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[ 282.2m] [TGN bs=200]   if p.grad is not None:
+[ 284.0m] [TGN bs=200]   epoch 8 batch   200/1362 loss=0.3406
+[ 286.6m] [TGN bs=200]   epoch 8 batch   400/1362 loss=0.2477
+[ 289.9m] [TGN bs=200]   epoch 8 batch   600/1362 loss=0.3881
+[ 294.1m] [TGN bs=200]   epoch 8 batch   800/1362 loss=0.3893
+[ 299.1m] [TGN bs=200]   epoch 8 batch  1000/1362 loss=0.3718
+[ 305.0m] [TGN bs=200]   epoch 8 batch  1200/1362 loss=0.4572
+[ 324.2m] [TGN bs=200] [epoch 8] train_bce=0.4126 (1693s) | val AP all=0.8748 trans=0.9128 new=0.8688 AUC=0.8297 | hist_AP=0.5952 (no gain 2/4)
+[ 324.2m] [TGN bs=200]   epoch 9 batch     0/1362 loss=0.7769
+[ 324.2m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[ 324.2m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[ 324.2m] [TGN bs=200]   if p.grad is not None:
+[ 326.0m] [TGN bs=200]   epoch 9 batch   200/1362 loss=0.3659
+[ 328.6m] [TGN bs=200]   epoch 9 batch   400/1362 loss=0.3203
+[ 332.0m] [TGN bs=200]   epoch 9 batch   600/1362 loss=0.3999
+[ 336.2m] [TGN bs=200]   epoch 9 batch   800/1362 loss=0.4197
+[ 341.2m] [TGN bs=200]   epoch 9 batch  1000/1362 loss=0.4011
+[ 347.0m] [TGN bs=200]   epoch 9 batch  1200/1362 loss=0.4400
+[ 366.1m] [TGN bs=200] [epoch 9] train_bce=0.4132 (1682s) | val AP all=0.8783 trans=0.9168 new=0.8722 AUC=0.8330 | hist_AP=0.5864 *best*
+[ 366.1m] [TGN bs=200]   epoch 10 batch     0/1362 loss=0.7801
+[ 366.1m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[ 366.1m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[ 366.1m] [TGN bs=200]   if p.grad is not None:
+[ 367.9m] [TGN bs=200]   epoch 10 batch   200/1362 loss=0.3820
+[ 370.4m] [TGN bs=200]   epoch 10 batch   400/1362 loss=0.3082
+[ 373.7m] [TGN bs=200]   epoch 10 batch   600/1362 loss=0.3872
+[ 377.8m] [TGN bs=200]   epoch 10 batch   800/1362 loss=0.3627
+[ 382.7m] [TGN bs=200]   epoch 10 batch  1000/1362 loss=0.3476
+[ 388.4m] [TGN bs=200]   epoch 10 batch  1200/1362 loss=0.4591
+[ 407.2m] [TGN bs=200] [epoch 10] train_bce=0.4102 (1649s) | val AP all=0.8588 trans=0.9025 new=0.8519 AUC=0.8135 | hist_AP=0.5853 (no gain 1/4)
+[ 407.2m] [TGN bs=200]   epoch 11 batch     0/1362 loss=0.7674
+[ 407.2m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[ 407.2m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[ 407.2m] [TGN bs=200]   if p.grad is not None:
+[ 409.0m] [TGN bs=200]   epoch 11 batch   200/1362 loss=0.4315
+[ 411.6m] [TGN bs=200]   epoch 11 batch   400/1362 loss=0.3284
+[ 415.0m] [TGN bs=200]   epoch 11 batch   600/1362 loss=0.4008
+[ 419.1m] [TGN bs=200]   epoch 11 batch   800/1362 loss=0.3805
+[ 424.1m] [TGN bs=200]   epoch 11 batch  1000/1362 loss=0.3580
+[ 430.0m] [TGN bs=200]   epoch 11 batch  1200/1362 loss=0.4419
+[ 449.5m] [TGN bs=200] [epoch 11] train_bce=0.4149 (1691s) | val AP all=0.8803 trans=0.9193 new=0.8740 AUC=0.8352 | hist_AP=0.5847 *best*
+[ 449.5m] [TGN bs=200]   epoch 12 batch     0/1362 loss=0.7811
+[ 449.5m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[ 449.5m] [TGN bs=200]   grads = [p.grad for p in parameters if p.grad is not None]
+[ 449.5m] [TGN bs=200]   if p.grad is not None:
+[ 451.3m] [TGN bs=200]   epoch 12 batch   200/1362 loss=0.4171
+[ 453.9m] [TGN bs=200]   epoch 12 batch   400/1362 loss=0.3164
+[ 457.3m] [TGN bs=200]   epoch 12 batch   600/1362 loss=0.3891
+[ 461.4m] [TGN bs=200]   epoch 12 batch   800/1362 loss=0.3701
+[ 466.3m] [TGN bs=200]   epoch 12 batch  1000/1362 loss=0.3623
+[ 472.1m] [TGN bs=200]   epoch 12 batch  1200/1362 loss=0.4498
+[ 491.3m] [TGN bs=200] [epoch 12] train_bce=0.4069 (1676s) | val AP all=0.8791 trans=0.9183 new=0.8728 AUC=0.8336 | hist_AP=0.5795 (no gain 1/4)
+[ 491.3m] [TGN bs=200] [done] best epoch 11, val AP 0.8803 -> checkpoints/higgs/runs/tgn_seed0/best.pt
+[ 500.6m] [TGN bs=200] [test/random] AP all=0.8544 trans=0.8999 new=0.8469 AUC=0.8094
+[ 532.4m] [TGN bs=200] [rank/random] MRR all=0.5086 trans=0.5548 new=0.5016 | Hits@10 all=0.7175 trans=0.8262 new=0.7011
+[ 541.6m] [TGN bs=200] [test/historical] AP all=0.6394 trans=0.6668 new=0.6353 AUC=0.5718
+[ 572.8m] [TGN bs=200] [rank/historical] MRR all=0.2336 trans=0.2465 new=0.2316 | Hits@10 all=0.3976 trans=0.4329 new=0.3923
+[ 572.8m] [TGN bs=200] [test] report -> outputs/higgs/runs/tgn_seed0/test_report.json

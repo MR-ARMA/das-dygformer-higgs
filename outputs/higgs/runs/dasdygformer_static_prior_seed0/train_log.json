@@ -1,0 +1,2009 @@
+{
+  "run_name": "dasdygformer_static_prior_seed0",
+  "config": {
+    "model": "DASDyGFormer",
+    "dataset": "higgs",
+    "seed": 0,
+    "batch_size": 200,
+    "eval_batch_size": 512,
+    "epochs": 25,
+    "patience": 5,
+    "lr": 0.0001,
+    "weight_decay": 0.0,
+    "grad_clip": 1.0,
+    "dropout": 0.1,
+    "time_feat_dim": 100,
+    "num_layers": 2,
+    "num_neighbors": 20,
+    "time_gap": 2000,
+    "max_seq_len": 32,
+    "patch_size": 1,
+    "channel_dim": 50,
+    "num_heads": 2,
+    "das_mode": "static_prior",
+    "max_events_per_pair": 16,
+    "static_prior_path": "processed_data/higgs/static_social_keys.npy",
+    "gat_hidden_dim": 128,
+    "gat_heads": 4,
+    "gat_max_neighbors": 20,
+    "val_strategy": "random",
+    "extra_val_strategies": [
+      "historical"
+    ],
+    "eval_test": true,
+    "test_strategies": [
+      "random",
+      "historical"
+    ],
+    "ranking_num_negatives": 50,
+    "ranking_max_events": 10000,
+    "skip_ranking": false,
+    "device": "cuda:1",
+    "run_name": "dasdygformer_static_prior_seed0",
+    "out_root": "outputs/higgs/runs",
+    "ckpt_root": "checkpoints/higgs/runs",
+    "negatives_dir": "outputs/higgs/negatives",
+    "smoke": false,
+    "max_train_batches": null,
+    "max_eval_events": null
+  },
+  "environment": {
+    "python": "3.10.22",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "gpu": "Tesla T4",
+    "git_commit": null,
+    "git_dirty": false,
+    "host": "1ab88b7368d0"
+  },
+  "protocol": {
+    "selection_metric": "val/random/all/average_precision",
+    "metrics": "pooled over split",
+    "negatives_dir": "outputs/higgs/negatives",
+    "train_negatives": "random destination from train destinations, RandomState(seed*1000+epoch)"
+  },
+  "trainable_parameters": 1087053,
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_mean_bce": 0.3784986101255018,
+      "train_batches": 1362,
+      "train_seconds": 471.093426387,
+      "val": {
+        "random": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.9122730447998312,
+            "roc_auc": 0.8934993521966157,
+            "bce": 0.4389767901115131,
+            "mean_pos_prob": 0.8271080737860078,
+            "mean_neg_prob": 0.2887906976603236
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.9607211996557938,
+            "roc_auc": 0.9491415487265101,
+            "bce": 0.27210830044575346,
+            "mean_pos_prob": 0.858344977294369,
+            "mean_neg_prob": 0.20936675570681268
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.9049249905599643,
+            "roc_auc": 0.8847568544798184,
+            "bce": 0.46417045055504674,
+            "mean_pos_prob": 0.8223919530739825,
+            "mean_neg_prob": 0.3007820558171074
+          },
+          "seconds": 86.780384841
+        },
+        "historical": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.5302065589933611,
+            "roc_auc": 0.4164476863616129,
+            "bce": 2.466111741919497,
+            "mean_pos_prob": 0.8271080737860078,
+            "mean_neg_prob": 0.9771929462120315
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.5172580873838664,
+            "roc_auc": 0.4363974640569898,
+            "bce": 2.429403532510026,
+            "mean_pos_prob": 0.858344977294369,
+            "mean_neg_prob": 0.9769903360285562
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.5318880856190612,
+            "roc_auc": 0.41337778374348266,
+            "bce": 2.4716539156708426,
+            "mean_pos_prob": 0.8223919530739825,
+            "mean_neg_prob": 0.9772235361225359
+          },
+          "seconds": 89.65143490100002
+        }
+      },
+      "improved": true,
+      "peak_vram_gib": 1.4966826438903809,
+      "das_params": {
+        "das_mode": "static_prior",
+        "lambda_per_hour": {
+          "RT": 0.22946913540363312,
+          "RE": 0.25184041261672974,
+          "MT": 0.24180209636688232
+        },
+        "half_life_hours": {
+          "RT": 3.020655389408727,
+          "RE": 2.752327052508568,
+          "MT": 2.8665887970972945
+        },
+        "type_weights": {
+          "RT": 1.0716805458068848,
+          "RE": 1.0058296918869019,
+          "MT": 1.0264079570770264
+        },
+        "steering_layers": [
+          {
+            "layer": 0,
+            "gamma_self": [
+              -0.06202488765120506,
+              -0.06252001971006393
+            ],
+            "gamma_cross": [
+              0.020751450210809708,
+              -0.00917624868452549
+            ],
+            "beta_static": [
+              0.08927910774946213,
+              0.07345956563949585
+            ]
+          },
+          {
+            "layer": 1,
+            "gamma_self": [
+              -0.03270765021443367,
+              -0.031978100538253784
+            ],
+            "gamma_cross": [
+              0.015158673748373985,
+              0.024313677102327347
+            ],
+            "beta_static": [
+              0.0746520534157753,
+              -0.00771145336329937
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "epoch": 2,
+      "train_mean_bce": 0.3583400421468172,
+      "train_batches": 1362,
+      "train_seconds": 472.3728175650001,
+      "val": {
+        "random": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.9220410056268531,
+            "roc_auc": 0.9048120795432072,
+            "bce": 0.4359597100620535,
+            "mean_pos_prob": 0.8500594016828795,
+            "mean_neg_prob": 0.31562190602947904
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.962376346641206,
+            "roc_auc": 0.9491400211599337,
+            "bce": 0.2877817293506883,
+            "mean_pos_prob": 0.8831424735962634,
+            "mean_neg_prob": 0.26902900096434224
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.9157703438724423,
+            "roc_auc": 0.8980252995750286,
+            "bce": 0.45833149360685677,
+            "mean_pos_prob": 0.8450645480596204,
+            "mean_neg_prob": 0.32265646259339414
+          },
+          "seconds": 86.47018322500003
+        },
+        "historical": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.46158709129700537,
+            "roc_auc": 0.28118812973719626,
+            "bce": 2.917551664304165,
+            "mean_pos_prob": 0.8500594016828795,
+            "mean_neg_prob": 0.9940622333028772
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.42172368012051453,
+            "roc_auc": 0.26803770369967905,
+            "bce": 2.8847174278798735,
+            "mean_pos_prob": 0.8831424735962634,
+            "mean_neg_prob": 0.9940975727248638
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.4672054614027508,
+            "roc_auc": 0.2830990992785106,
+            "bce": 2.922508948960204,
+            "mean_pos_prob": 0.8450645480596204,
+            "mean_neg_prob": 0.9940568977874688
+          },
+          "seconds": 89.75371024299989
+        }
+      },
+      "improved": true,
+      "peak_vram_gib": 1.4966826438903809,
+      "das_params": {
+        "das_mode": "static_prior",
+        "lambda_per_hour": {
+          "RT": 0.21120359003543854,
+          "RE": 0.2520410418510437,
+          "MT": 0.23253841698169708
+        },
+        "half_life_hours": {
+          "RT": 3.2818910911677204,
+          "RE": 2.750136150324261,
+          "MT": 2.9807856678344136
+        },
+        "type_weights": {
+          "RT": 1.1234601736068726,
+          "RE": 1.0000193119049072,
+          "MT": 1.028778314590454
+        },
+        "steering_layers": [
+          {
+            "layer": 0,
+            "gamma_self": [
+              -0.09919846057891846,
+              -0.09503431618213654
+            ],
+            "gamma_cross": [
+              0.01280283834785223,
+              -0.009323671460151672
+            ],
+            "beta_static": [
+              0.2577449381351471,
+              0.10195760428905487
+            ]
+          },
+          {
+            "layer": 1,
+            "gamma_self": [
+              -0.04665956273674965,
+              -0.023223556578159332
+            ],
+            "gamma_cross": [
+              -0.004795013926923275,
+              0.0324716717004776
+            ],
+            "beta_static": [
+              0.07169324904680252,
+              -0.026360871270298958
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "epoch": 3,
+      "train_mean_bce": 0.34188313788779506,
+      "train_batches": 1362,
+      "train_seconds": 473.84283324499984,
+      "val": {
+        "random": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.9405678037720617,
+            "roc_auc": 0.9221419137859501,
+            "bce": 0.3723007090345257,
+            "mean_pos_prob": 0.8613612220299294,
+            "mean_neg_prob": 0.2629022753977925
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.9629142597631069,
+            "roc_auc": 0.9494974432242406,
+            "bce": 0.273635655540535,
+            "mean_pos_prob": 0.8812438754018681,
+            "mean_neg_prob": 0.2308543683173457
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.9371461771498023,
+            "roc_auc": 0.9178718203100256,
+            "bce": 0.3871970735929252,
+            "mean_pos_prob": 0.8583593561967068,
+            "mean_neg_prob": 0.2677408407286584
+          },
+          "seconds": 86.54363412899988
+        },
+        "historical": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.390939171949209,
+            "roc_auc": 0.185186375420979,
+            "bce": 3.086512111462598,
+            "mean_pos_prob": 0.8613612220299294,
+            "mean_neg_prob": 0.9953423847230215
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.39370690249587703,
+            "roc_auc": 0.2038622243792277,
+            "bce": 3.05326651989762,
+            "mean_pos_prob": 0.8812438754018681,
+            "mean_neg_prob": 0.9954545256333808
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.39047816480205005,
+            "roc_auc": 0.18233787753343675,
+            "bce": 3.091531502162485,
+            "mean_pos_prob": 0.8583593561967068,
+            "mean_neg_prob": 0.9953254537852328
+          },
+          "seconds": 88.98983465399988
+        }
+      },
+      "improved": true,
+      "peak_vram_gib": 1.4966826438903809,
+      "das_params": {
+        "das_mode": "static_prior",
+        "lambda_per_hour": {
+          "RT": 0.19075879454612732,
+          "RE": 0.2518874704837799,
+          "MT": 0.22181867063045502
+        },
+        "half_life_hours": {
+          "RT": 3.6336315828014714,
+          "RE": 2.7518128600389433,
+          "MT": 3.124836960702524
+        },
+        "type_weights": {
+          "RT": 1.2149349451065063,
+          "RE": 0.9888051748275757,
+          "MT": 1.0398266315460205
+        },
+        "steering_layers": [
+          {
+            "layer": 0,
+            "gamma_self": [
+              -0.1488589346408844,
+              -0.19018910825252533
+            ],
+            "gamma_cross": [
+              0.0077910893596708775,
+              0.0106120016425848
+            ],
+            "beta_static": [
+              0.36902034282684326,
+              0.24846675992012024
+            ]
+          },
+          {
+            "layer": 1,
+            "gamma_self": [
+              -0.0588066540658474,
+              -0.01845054142177105
+            ],
+            "gamma_cross": [
+              -0.025993213057518005,
+              0.03413967788219452
+            ],
+            "beta_static": [
+              0.15103204548358917,
+              -0.035739488899707794
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "epoch": 4,
+      "train_mean_bce": 0.31889724506067985,
+      "train_batches": 1362,
+      "train_seconds": 468.230623765,
+      "val": {
+        "random": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.9393056364832134,
+            "roc_auc": 0.9284525115302581,
+            "bce": 0.3559459951074362,
+            "mean_pos_prob": 0.8570784876901121,
+            "mean_neg_prob": 0.25248133303879744
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.9668279283192769,
+            "roc_auc": 0.9557794935568504,
+            "bce": 0.2511151977140858,
+            "mean_pos_prob": 0.8561018860092505,
+            "mean_neg_prob": 0.19310196613566247
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.9358069931296078,
+            "roc_auc": 0.9246705048604758,
+            "bce": 0.37177325835433844,
+            "mean_pos_prob": 0.8572259341683867,
+            "mean_neg_prob": 0.2614463785672017
+          },
+          "seconds": 85.81958993599983
+        },
+        "historical": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.44507139114153854,
+            "roc_auc": 0.21384239472574693,
+            "bce": 3.1296806793223477,
+            "mean_pos_prob": 0.8570784876901121,
+            "mean_neg_prob": 0.9942904752884929
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.4172073441797581,
+            "roc_auc": 0.2091575644677293,
+            "bce": 3.127691525501627,
+            "mean_pos_prob": 0.8561018860092505,
+            "mean_neg_prob": 0.9944601940817109
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.44889321453871456,
+            "roc_auc": 0.2145076743215755,
+            "bce": 3.129981000048145,
+            "mean_pos_prob": 0.8572259341683867,
+            "mean_neg_prob": 0.9942648512916809
+          },
+          "seconds": 88.59473834399978
+        }
+      },
+      "improved": false,
+      "peak_vram_gib": 1.4966826438903809,
+      "das_params": {
+        "das_mode": "static_prior",
+        "lambda_per_hour": {
+          "RT": 0.17564629018306732,
+          "RE": 0.2513183355331421,
+          "MT": 0.21188977360725403
+        },
+        "half_life_hours": {
+          "RT": 3.9462671248992094,
+          "RE": 2.758044609397542,
+          "MT": 3.2712630192560432
+        },
+        "type_weights": {
+          "RT": 1.308348536491394,
+          "RE": 0.973074197769165,
+          "MT": 1.047299861907959
+        },
+        "steering_layers": [
+          {
+            "layer": 0,
+            "gamma_self": [
+              -0.17024904489517212,
+              -0.2940371334552765
+            ],
+            "gamma_cross": [
+              0.0015528304502367973,
+              0.014838984236121178
+            ],
+            "beta_static": [
+              0.46429580450057983,
+              0.3946073651313782
+            ]
+          },
+          {
+            "layer": 1,
+            "gamma_self": [
+              -0.08489528298377991,
+              -0.0018343194387853146
+            ],
+            "gamma_cross": [
+              -0.02256758324801922,
+              0.03183842450380325
+            ],
+            "beta_static": [
+              0.23252831399440765,
+              -0.015904441475868225
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "epoch": 5,
+      "train_mean_bce": 0.2552325592079527,
+      "train_batches": 1362,
+      "train_seconds": 469.84365925400016,
+      "val": {
+        "random": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.9620273261613563,
+            "roc_auc": 0.9547745533898154,
+            "bce": 0.3353320890381672,
+            "mean_pos_prob": 0.9183258643658889,
+            "mean_neg_prob": 0.22029916042833705
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.9784180772261752,
+            "roc_auc": 0.9738478035804549,
+            "bce": 0.2018890299319874,
+            "mean_pos_prob": 0.9102508026599798,
+            "mean_neg_prob": 0.16062172196285301
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.9604613892952856,
+            "roc_auc": 0.9527161762520069,
+            "bce": 0.35547920684573814,
+            "mean_pos_prob": 0.9195450302077249,
+            "mean_neg_prob": 0.22930920854377698
+          },
+          "seconds": 85.09909745599998
+        },
+        "historical": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.4656442512666349,
+            "roc_auc": 0.24867157907636703,
+            "bce": 3.878550189650814,
+            "mean_pos_prob": 0.9183258643658889,
+            "mean_neg_prob": 0.9977017483365019
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.4206683502527111,
+            "roc_auc": 0.23151639757990763,
+            "bce": 3.871900470498157,
+            "mean_pos_prob": 0.9102508026599798,
+            "mean_neg_prob": 0.9978257835863601
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.4716125404888475,
+            "roc_auc": 0.25129883574266904,
+            "bce": 3.8795541585050453,
+            "mean_pos_prob": 0.9195450302077249,
+            "mean_neg_prob": 0.9976830216016089
+          },
+          "seconds": 88.74665048299994
+        }
+      },
+      "improved": true,
+      "peak_vram_gib": 1.4966826438903809,
+      "das_params": {
+        "das_mode": "static_prior",
+        "lambda_per_hour": {
+          "RT": 0.16661430895328522,
+          "RE": 0.25135695934295654,
+          "MT": 0.20585650205612183
+        },
+        "half_life_hours": {
+          "RT": 4.160189991570818,
+          "RE": 2.7576208049772006,
+          "MT": 3.3671376596643783
+        },
+        "type_weights": {
+          "RT": 1.3584280014038086,
+          "RE": 0.9554978013038635,
+          "MT": 1.048740267753601
+        },
+        "steering_layers": [
+          {
+            "layer": 0,
+            "gamma_self": [
+              -0.18035560846328735,
+              -0.345054030418396
+            ],
+            "gamma_cross": [
+              0.004613683093339205,
+              0.018406514078378677
+            ],
+            "beta_static": [
+              0.5590788722038269,
+              0.5077229738235474
+            ]
+          },
+          {
+            "layer": 1,
+            "gamma_self": [
+              -0.10496516525745392,
+              -0.0011987196048721671
+            ],
+            "gamma_cross": [
+              -0.04014769196510315,
+              0.026604101061820984
+            ],
+            "beta_static": [
+              0.3451744616031647,
+              0.06796207278966904
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "epoch": 6,
+      "train_mean_bce": 0.24374882128532763,
+      "train_batches": 1362,
+      "train_seconds": 466.9497672329999,
+      "val": {
+        "random": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.9518308324554778,
+            "roc_auc": 0.945070494931262,
+            "bce": 0.35401729732856413,
+            "mean_pos_prob": 0.9024161425216094,
+            "mean_neg_prob": 0.20294566984964776
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.9774572203404882,
+            "roc_auc": 0.9734075955547276,
+            "bce": 0.1978581128028529,
+            "mean_pos_prob": 0.8916252411425152,
+            "mean_neg_prob": 0.13153683930059293
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.9491481123433698,
+            "roc_auc": 0.9417368440329901,
+            "bce": 0.37759407613180146,
+            "mean_pos_prob": 0.9040453434916014,
+            "mean_neg_prob": 0.21372691340932914
+          },
+          "seconds": 85.38840608400005
+        },
+        "historical": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.5024895379824584,
+            "roc_auc": 0.27824675310474883,
+            "bce": 3.481060153791942,
+            "mean_pos_prob": 0.9024161425216094,
+            "mean_neg_prob": 0.9963451810858627
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.4523626867943339,
+            "roc_auc": 0.2478726313522115,
+            "bce": 3.4771059296724744,
+            "mean_pos_prob": 0.8916252411425152,
+            "mean_neg_prob": 0.9965264560788082
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.5093392554476799,
+            "roc_auc": 0.2828406102065736,
+            "bce": 3.4816571591341923,
+            "mean_pos_prob": 0.9040453434916014,
+            "mean_neg_prob": 0.9963178123439971
+          },
+          "seconds": 87.52724083300018
+        }
+      },
+      "improved": false,
+      "peak_vram_gib": 1.4966826438903809,
+      "das_params": {
+        "das_mode": "static_prior",
+        "lambda_per_hour": {
+          "RT": 0.15855319797992706,
+          "RE": 0.2513129711151123,
+          "MT": 0.2014947235584259
+        },
+        "half_life_hours": {
+          "RT": 4.371701040351757,
+          "RE": 2.758103481425372,
+          "MT": 3.4400264598440398
+        },
+        "type_weights": {
+          "RT": 1.4159319400787354,
+          "RE": 0.9458283185958862,
+          "MT": 1.0557316541671753
+        },
+        "steering_layers": [
+          {
+            "layer": 0,
+            "gamma_self": [
+              -0.19038116931915283,
+              -0.4112033545970917
+            ],
+            "gamma_cross": [
+              -0.018308263272047043,
+              0.03357887640595436
+            ],
+            "beta_static": [
+              0.6197178959846497,
+              0.5945238471031189
+            ]
+          },
+          {
+            "layer": 1,
+            "gamma_self": [
+              -0.1305750608444214,
+              -0.010478158481419086
+            ],
+            "gamma_cross": [
+              -0.053333815187215805,
+              0.019469115883111954
+            ],
+            "beta_static": [
+              0.4351133704185486,
+              0.12604576349258423
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "epoch": 7,
+      "train_mean_bce": 0.2605449807079353,
+      "train_batches": 1362,
+      "train_seconds": 469.05756418200053,
+      "val": {
+        "random": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.9530403846114154,
+            "roc_auc": 0.9461134370018744,
+            "bce": 0.36088443763985134,
+            "mean_pos_prob": 0.910973838207826,
+            "mean_neg_prob": 0.22236718555303475
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.978975744840572,
+            "roc_auc": 0.9750411141488912,
+            "bce": 0.19852965484287288,
+            "mean_pos_prob": 0.9036590594744359,
+            "mean_neg_prob": 0.15688903144271496
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.95006495591875,
+            "roc_auc": 0.94248076320434,
+            "bce": 0.38539662251887624,
+            "mean_pos_prob": 0.9120782171831361,
+            "mean_neg_prob": 0.23225302070638826
+          },
+          "seconds": 86.24832642399997
+        },
+        "historical": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.5688494933707046,
+            "roc_auc": 0.4093756223109592,
+            "bce": 3.2540632700130123,
+            "mean_pos_prob": 0.910973838207826,
+            "mean_neg_prob": 0.9948378411664405
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.5061475111141047,
+            "roc_auc": 0.3584676041949699,
+            "bce": 3.245162188800208,
+            "mean_pos_prob": 0.9036590594744359,
+            "mean_neg_prob": 0.994901081622965
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.5774635507884782,
+            "roc_auc": 0.4170713355036853,
+            "bce": 3.255407147566557,
+            "mean_pos_prob": 0.9120782171831361,
+            "mean_neg_prob": 0.9948282931769359
+          },
+          "seconds": 89.045673953
+        }
+      },
+      "improved": false,
+      "peak_vram_gib": 1.4966826438903809,
+      "das_params": {
+        "das_mode": "static_prior",
+        "lambda_per_hour": {
+          "RT": 0.15073026716709137,
+          "RE": 0.2515605688095093,
+          "MT": 0.19650013744831085
+        },
+        "half_life_hours": {
+          "RT": 4.598593192909027,
+          "RE": 2.755388826795114,
+          "MT": 3.52746410033569
+        },
+        "type_weights": {
+          "RT": 1.4493132829666138,
+          "RE": 0.93570476770401,
+          "MT": 1.0524909496307373
+        },
+        "steering_layers": [
+          {
+            "layer": 0,
+            "gamma_self": [
+              -0.19764959812164307,
+              -0.4375562071800232
+            ],
+            "gamma_cross": [
+              -0.028943857178092003,
+              0.02199501171708107
+            ],
+            "beta_static": [
+              0.6579893231391907,
+              0.7169303297996521
+            ]
+          },
+          {
+            "layer": 1,
+            "gamma_self": [
+              -0.1538127362728119,
+              -0.011263369582593441
+            ],
+            "gamma_cross": [
+              -0.06318406760692596,
+              0.010241334326565266
+            ],
+            "beta_static": [
+              0.47890424728393555,
+              0.15483516454696655
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "epoch": 8,
+      "train_mean_bce": 0.2542842993083329,
+      "train_batches": 1362,
+      "train_seconds": 464.18003006300023,
+      "val": {
+        "random": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.9706061284046565,
+            "roc_auc": 0.9625637224413357,
+            "bce": 0.2380625616608435,
+            "mean_pos_prob": 0.8853877337247869,
+            "mean_neg_prob": 0.18672936035688678
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.9794123327669751,
+            "roc_auc": 0.9756360585585436,
+            "bce": 0.20529919614732212,
+            "mean_pos_prob": 0.9100793942893839,
+            "mean_neg_prob": 0.1772892821148261
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.9690404800499924,
+            "roc_auc": 0.9604393718635873,
+            "bce": 0.24300914628798548,
+            "mean_pos_prob": 0.8816598081392106,
+            "mean_neg_prob": 0.1881546152163707
+          },
+          "seconds": 84.37430086100085
+        },
+        "historical": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.47961888377627615,
+            "roc_auc": 0.2646083534324201,
+            "bce": 3.7756661542192798,
+            "mean_pos_prob": 0.8853877337247869,
+            "mean_neg_prob": 0.9970823944211289
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.41737906709127215,
+            "roc_auc": 0.2154999720109068,
+            "bce": 3.7487685841064784,
+            "mean_pos_prob": 0.9100793942893839,
+            "mean_neg_prob": 0.9970759768538316
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.4881862239339513,
+            "roc_auc": 0.2720199526042589,
+            "bce": 3.779727126123174,
+            "mean_pos_prob": 0.8816598081392106,
+            "mean_neg_prob": 0.9970833633398964
+          },
+          "seconds": 88.34407432700027
+        }
+      },
+      "improved": true,
+      "peak_vram_gib": 1.4966826438903809,
+      "das_params": {
+        "das_mode": "static_prior",
+        "lambda_per_hour": {
+          "RT": 0.14334963262081146,
+          "RE": 0.25151148438453674,
+          "MT": 0.19063659012317657
+        },
+        "half_life_hours": {
+          "RT": 4.835360704365798,
+          "RE": 2.755926562383888,
+          "MT": 3.6359608620364017
+        },
+        "type_weights": {
+          "RT": 1.5040042400360107,
+          "RE": 0.9253329634666443,
+          "MT": 1.0568994283676147
+        },
+        "steering_layers": [
+          {
+            "layer": 0,
+            "gamma_self": [
+              -0.20858125388622284,
+              -0.4906718134880066
+            ],
+            "gamma_cross": [
+              -0.039242424070835114,
+              0.003718719119206071
+            ],
+            "beta_static": [
+              0.7189875245094299,
+              0.8115077614784241
+            ]
+          },
+          {
+            "layer": 1,
+            "gamma_self": [
+              -0.15713773667812347,
+              -0.007756564300507307
+            ],
+            "gamma_cross": [
+              -0.06635507196187973,
+              0.011409097351133823
+            ],
+            "beta_static": [
+              0.6042506694793701,
+              0.2201889306306839
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "epoch": 9,
+      "train_mean_bce": 0.23664571513885443,
+      "train_batches": 1362,
+      "train_seconds": 465.7803267500003,
+      "val": {
+        "random": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.970722788253568,
+            "roc_auc": 0.9624562043361767,
+            "bce": 0.22832646630810638,
+            "mean_pos_prob": 0.8503419839409143,
+            "mean_neg_prob": 0.11495100909689335
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.9812305097712539,
+            "roc_auc": 0.9777347150649619,
+            "bce": 0.1835191051069247,
+            "mean_pos_prob": 0.8842614258287547,
+            "mean_neg_prob": 0.11770567960814562
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.9688178151024467,
+            "roc_auc": 0.9598339206006603,
+            "bce": 0.235091443001636,
+            "mean_pos_prob": 0.845220855901294,
+            "mean_neg_prob": 0.11453511132234458
+          },
+          "seconds": 85.79637280600036
+        },
+        "historical": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.6083443827669994,
+            "roc_auc": 0.46078016871849964,
+            "bce": 3.0062472473316997,
+            "mean_pos_prob": 0.8503419839409143,
+            "mean_neg_prob": 0.9907354263852988
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.5422801044655421,
+            "roc_auc": 0.4063665072481893,
+            "bce": 2.950304636675318,
+            "mean_pos_prob": 0.8842614258287547,
+            "mean_neg_prob": 0.9909090122028275
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.6174605265300528,
+            "roc_auc": 0.4690214227285712,
+            "bce": 3.014693414370335,
+            "mean_pos_prob": 0.845220855901294,
+            "mean_neg_prob": 0.9907092185484964
+          },
+          "seconds": 87.99967075100085
+        }
+      },
+      "improved": true,
+      "peak_vram_gib": 1.4966826438903809,
+      "das_params": {
+        "das_mode": "static_prior",
+        "lambda_per_hour": {
+          "RT": 0.1376120001077652,
+          "RE": 0.25233232975006104,
+          "MT": 0.18662363290786743
+        },
+        "half_life_hours": {
+          "RT": 5.03696756109304,
+          "RE": 2.7469614426598365,
+          "MT": 3.714144718756702
+        },
+        "type_weights": {
+          "RT": 1.5342583656311035,
+          "RE": 0.9173569679260254,
+          "MT": 1.0592585802078247
+        },
+        "steering_layers": [
+          {
+            "layer": 0,
+            "gamma_self": [
+              -0.21886049211025238,
+              -0.518049418926239
+            ],
+            "gamma_cross": [
+              -0.04193427041172981,
+              -4.193371569272131e-05
+            ],
+            "beta_static": [
+              0.7667081952095032,
+              0.9024825692176819
+            ]
+          },
+          {
+            "layer": 1,
+            "gamma_self": [
+              -0.17930413782596588,
+              -0.005358455237001181
+            ],
+            "gamma_cross": [
+              -0.06807095557451248,
+              0.02092685177922249
+            ],
+            "beta_static": [
+              0.6924623250961304,
+              0.2849321961402893
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "epoch": 10,
+      "train_mean_bce": 0.17930005693181847,
+      "train_batches": 1362,
+      "train_seconds": 467.35398785100006,
+      "val": {
+        "random": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.9630353808046201,
+            "roc_auc": 0.9554943832134042,
+            "bce": 0.32115878604532755,
+            "mean_pos_prob": 0.9218359366063824,
+            "mean_neg_prob": 0.23160666427606477
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.9825008995103155,
+            "roc_auc": 0.9793797616948888,
+            "bce": 0.1845908099621526,
+            "mean_pos_prob": 0.9266459244108466,
+            "mean_neg_prob": 0.1526503804611717
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.9601839706545083,
+            "roc_auc": 0.9518756134194056,
+            "bce": 0.341777701119059,
+            "mean_pos_prob": 0.9211097288021053,
+            "mean_neg_prob": 0.24352741581100162
+          },
+          "seconds": 85.45078615300008
+        },
+        "historical": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.5459038745671617,
+            "roc_auc": 0.3661433953325185,
+            "bce": 3.573201743718187,
+            "mean_pos_prob": 0.9218359366063824,
+            "mean_neg_prob": 0.9969698271761566
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.5310003910524741,
+            "roc_auc": 0.3581185206074149,
+            "bce": 3.56116591976143,
+            "mean_pos_prob": 0.9266459244108466,
+            "mean_neg_prob": 0.9970145030393531
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.5480605284943774,
+            "roc_auc": 0.36735426034941204,
+            "bce": 3.5750189020237007,
+            "mean_pos_prob": 0.9211097288021053,
+            "mean_neg_prob": 0.9969630820529183
+          },
+          "seconds": 88.70092635100082
+        }
+      },
+      "improved": false,
+      "peak_vram_gib": 1.4966826438903809,
+      "das_params": {
+        "das_mode": "static_prior",
+        "lambda_per_hour": {
+          "RT": 0.13091447949409485,
+          "RE": 0.25131353735923767,
+          "MT": 0.1818825900554657
+        },
+        "half_life_hours": {
+          "RT": 5.294656353052307,
+          "RE": 2.758097267037123,
+          "MT": 3.8109594785766343
+        },
+        "type_weights": {
+          "RT": 1.5745353698730469,
+          "RE": 0.9090878367424011,
+          "MT": 1.0579954385757446
+        },
+        "steering_layers": [
+          {
+            "layer": 0,
+            "gamma_self": [
+              -0.23274928331375122,
+              -0.5533157587051392
+            ],
+            "gamma_cross": [
+              -0.03895963728427887,
+              0.0017477314686402678
+            ],
+            "beta_static": [
+              0.8189713358879089,
+              0.9639545679092407
+            ]
+          },
+          {
+            "layer": 1,
+            "gamma_self": [
+              -0.20885035395622253,
+              -0.0024796845391392708
+            ],
+            "gamma_cross": [
+              -0.07212670892477036,
+              0.0264508705586195
+            ],
+            "beta_static": [
+              0.7868239879608154,
+              0.3188686966896057
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "epoch": 11,
+      "train_mean_bce": 0.2367686442046176,
+      "train_batches": 1362,
+      "train_seconds": 465.237170292,
+      "val": {
+        "random": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.9681309798691035,
+            "roc_auc": 0.960461658845999,
+            "bce": 0.2924476751781982,
+            "mean_pos_prob": 0.9203447463018778,
+            "mean_neg_prob": 0.21805429621102307
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.98230114690782,
+            "roc_auc": 0.9785576660985666,
+            "bce": 0.18943878743173442,
+            "mean_pos_prob": 0.9278128053086798,
+            "mean_neg_prob": 0.15891203559079006
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.9660200512257744,
+            "roc_auc": 0.957795078155597,
+            "bce": 0.30799986808021734,
+            "mean_pos_prob": 0.9192172252032779,
+            "mean_neg_prob": 0.22698354363762616
+          },
+          "seconds": 84.86418698600028
+        },
+        "historical": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.5436141798794851,
+            "roc_auc": 0.3820162421583282,
+            "bce": 4.156774492906723,
+            "mean_pos_prob": 0.9203447463018778,
+            "mean_neg_prob": 0.9977002268778383
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.5113666119729241,
+            "roc_auc": 0.36275201701723836,
+            "bce": 4.142103289572485,
+            "mean_pos_prob": 0.9278128053086798,
+            "mean_neg_prob": 0.997734536175823
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.5481046071668472,
+            "roc_auc": 0.38493049853488465,
+            "bce": 4.158989538514443,
+            "mean_pos_prob": 0.9192172252032779,
+            "mean_neg_prob": 0.9976950468896619
+          },
+          "seconds": 88.65021215800061
+        }
+      },
+      "improved": false,
+      "peak_vram_gib": 1.4966826438903809,
+      "das_params": {
+        "das_mode": "static_prior",
+        "lambda_per_hour": {
+          "RT": 0.12555241584777832,
+          "RE": 0.2532348036766052,
+          "MT": 0.1791307032108307
+        },
+        "half_life_hours": {
+          "RT": 5.5207793165870065,
+          "RE": 2.73717186775453,
+          "MT": 3.869505160955768
+        },
+        "type_weights": {
+          "RT": 1.596455693244934,
+          "RE": 0.8950238227844238,
+          "MT": 1.0493849515914917
+        },
+        "steering_layers": [
+          {
+            "layer": 0,
+            "gamma_self": [
+              -0.21168792247772217,
+              -0.5770202875137329
+            ],
+            "gamma_cross": [
+              -0.04722363129258156,
+              -0.004219288472086191
+            ],
+            "beta_static": [
+              0.8707018494606018,
+              1.0381886959075928
+            ]
+          },
+          {
+            "layer": 1,
+            "gamma_self": [
+              -0.1732814759016037,
+              0.01962382160127163
+            ],
+            "gamma_cross": [
+              -0.07695061713457108,
+              0.04047663137316704
+            ],
+            "beta_static": [
+              0.8351272344589233,
+              0.38134732842445374
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "epoch": 12,
+      "train_mean_bce": 0.21447705480211282,
+      "train_batches": 1362,
+      "train_seconds": 464.9762994880002,
+      "val": {
+        "random": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.9738154344322235,
+            "roc_auc": 0.9669289396794132,
+            "bce": 0.22174578663219136,
+            "mean_pos_prob": 0.8971231398774188,
+            "mean_neg_prob": 0.1677769545895091
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.9836601627456283,
+            "roc_auc": 0.9806463547238847,
+            "bce": 0.17516747141239253,
+            "mean_pos_prob": 0.9261951116258763,
+            "mean_neg_prob": 0.14225945486927122
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.9719463704242733,
+            "roc_auc": 0.9644262002464694,
+            "bce": 0.22877814043385886,
+            "mean_pos_prob": 0.8927338786926277,
+            "mean_neg_prob": 0.17162956465751739
+          },
+          "seconds": 85.07795728099973
+        },
+        "historical": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.5753298371817916,
+            "roc_auc": 0.41049089067407046,
+            "bce": 3.753757230981334,
+            "mean_pos_prob": 0.8971231398774188,
+            "mean_neg_prob": 0.9965881901345714
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.524779376433924,
+            "roc_auc": 0.3689714941493671,
+            "bce": 3.723323002292362,
+            "mean_pos_prob": 0.9261951116258763,
+            "mean_neg_prob": 0.996911587087522
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.582503006645389,
+            "roc_auc": 0.4167711761372658,
+            "bce": 3.7583521645424067,
+            "mean_pos_prob": 0.8927338786926277,
+            "mean_neg_prob": 0.9965393639419367
+          },
+          "seconds": 87.291414153
+        }
+      },
+      "improved": true,
+      "peak_vram_gib": 1.4966826438903809,
+      "das_params": {
+        "das_mode": "static_prior",
+        "lambda_per_hour": {
+          "RT": 0.12025979906320572,
+          "RE": 0.25313687324523926,
+          "MT": 0.17528346180915833
+        },
+        "half_life_hours": {
+          "RT": 5.763748035165462,
+          "RE": 2.7382307906143075,
+          "MT": 3.9544357089125524
+        },
+        "type_weights": {
+          "RT": 1.6171436309814453,
+          "RE": 0.8902463912963867,
+          "MT": 1.0491118431091309
+        },
+        "steering_layers": [
+          {
+            "layer": 0,
+            "gamma_self": [
+              -0.2307608425617218,
+              -0.593246340751648
+            ],
+            "gamma_cross": [
+              -0.04124346375465393,
+              -0.009936468675732613
+            ],
+            "beta_static": [
+              0.919489324092865,
+              1.0927797555923462
+            ]
+          },
+          {
+            "layer": 1,
+            "gamma_self": [
+              -0.15322384238243103,
+              0.024909889325499535
+            ],
+            "gamma_cross": [
+              -0.087563656270504,
+              0.04761073365807533
+            ],
+            "beta_static": [
+              0.9298364520072937,
+              0.4219502806663513
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "epoch": 13,
+      "train_mean_bce": 0.17040854536281372,
+      "train_batches": 1362,
+      "train_seconds": 464.9757574409996,
+      "val": {
+        "random": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.9725892282415254,
+            "roc_auc": 0.9651144603576739,
+            "bce": 0.2217939226158747,
+            "mean_pos_prob": 0.8793229106852869,
+            "mean_neg_prob": 0.149269877718197
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.983300581775177,
+            "roc_auc": 0.9797310246107594,
+            "bce": 0.16845259545167374,
+            "mean_pos_prob": 0.9102180720108463,
+            "mean_neg_prob": 0.11139210184309095
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.9706577055496116,
+            "roc_auc": 0.9625066278652208,
+            "bce": 0.22984735011961793,
+            "mean_pos_prob": 0.8746583859128544,
+            "mean_neg_prob": 0.15498863160435689
+          },
+          "seconds": 84.98842834300012
+        },
+        "historical": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.6082931993382789,
+            "roc_auc": 0.4288809124692879,
+            "bce": 3.3344135533780515,
+            "mean_pos_prob": 0.8793229106852869,
+            "mean_neg_prob": 0.9955915808074287
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.5896063757886896,
+            "roc_auc": 0.4273769390125603,
+            "bce": 3.305041251323585,
+            "mean_pos_prob": 0.9102180720108463,
+            "mean_neg_prob": 0.9958968511319826
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.6109139952048298,
+            "roc_auc": 0.42911282093757297,
+            "bce": 3.338848158173046,
+            "mean_pos_prob": 0.8746583859128544,
+            "mean_neg_prob": 0.995545491357493
+          },
+          "seconds": 87.3242725179989
+        }
+      },
+      "improved": false,
+      "peak_vram_gib": 1.4966826438903809,
+      "das_params": {
+        "das_mode": "static_prior",
+        "lambda_per_hour": {
+          "RT": 0.11407226324081421,
+          "RE": 0.2546333074569702,
+          "MT": 0.17092357575893402
+        },
+        "half_life_hours": {
+          "RT": 6.076386676896776,
+          "RE": 2.722138700087687,
+          "MT": 4.055304702597266
+        },
+        "type_weights": {
+          "RT": 1.6428477764129639,
+          "RE": 0.8798849582672119,
+          "MT": 1.0469151735305786
+        },
+        "steering_layers": [
+          {
+            "layer": 0,
+            "gamma_self": [
+              -0.23887616395950317,
+              -0.6138209700584412
+            ],
+            "gamma_cross": [
+              -0.05257050320506096,
+              -0.008776272647082806
+            ],
+            "beta_static": [
+              0.946512758731842,
+              1.1357148885726929
+            ]
+          },
+          {
+            "layer": 1,
+            "gamma_self": [
+              -0.14104145765304565,
+              0.019564831629395485
+            ],
+            "gamma_cross": [
+              -0.07477361708879471,
+              0.03908878192305565
+            ],
+            "beta_static": [
+              0.9562680125236511,
+              0.4439029395580292
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "epoch": 14,
+      "train_mean_bce": 0.16629588853146623,
+      "train_batches": 1362,
+      "train_seconds": 467.290489297,
+      "val": {
+        "random": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.9731446347565035,
+            "roc_auc": 0.9659952542735173,
+            "bce": 0.21762704712121786,
+            "mean_pos_prob": 0.8749475253297564,
+            "mean_neg_prob": 0.12856446349526748
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.9837003002068743,
+            "roc_auc": 0.980525880639891,
+            "bce": 0.16815273136446082,
+            "mean_pos_prob": 0.9168282508150197,
+            "mean_neg_prob": 0.12012647733203521
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.9712848424889333,
+            "roc_auc": 0.9636158980312887,
+            "bce": 0.2250966365826467,
+            "mean_pos_prob": 0.8686244095688479,
+            "mean_neg_prob": 0.1298384233582082
+          },
+          "seconds": 85.30381129300076
+        },
+        "historical": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.5096274396918723,
+            "roc_auc": 0.3059747380931941,
+            "bce": 3.916767764136016,
+            "mean_pos_prob": 0.8749475253297564,
+            "mean_neg_prob": 0.9971680531543337
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.48891519185123317,
+            "roc_auc": 0.31121596979853416,
+            "bce": 3.8665396990422565,
+            "mean_pos_prob": 0.9168282508150197,
+            "mean_neg_prob": 0.9972648948527855
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.5125327132496948,
+            "roc_auc": 0.3052335848371997,
+            "bce": 3.924351154021324,
+            "mean_pos_prob": 0.8686244095688479,
+            "mean_neg_prob": 0.9971534320783447
+          },
+          "seconds": 87.02719772900127
+        }
+      },
+      "improved": false,
+      "peak_vram_gib": 1.4966826438903809,
+      "das_params": {
+        "das_mode": "static_prior",
+        "lambda_per_hour": {
+          "RT": 0.10916028916835785,
+          "RE": 0.2553393542766571,
+          "MT": 0.16697609424591064
+        },
+        "half_life_hours": {
+          "RT": 6.349810776800937,
+          "RE": 2.714611629388428,
+          "MT": 4.151176153031384
+        },
+        "type_weights": {
+          "RT": 1.6625109910964966,
+          "RE": 0.8730198740959167,
+          "MT": 1.04423189163208
+        },
+        "steering_layers": [
+          {
+            "layer": 0,
+            "gamma_self": [
+              -0.24712680280208588,
+              -0.6266707181930542
+            ],
+            "gamma_cross": [
+              -0.058655038475990295,
+              -0.0061545721255242825
+            ],
+            "beta_static": [
+              0.9703977704048157,
+              1.173056960105896
+            ]
+          },
+          {
+            "layer": 1,
+            "gamma_self": [
+              -0.14199040830135345,
+              0.0141419293358922
+            ],
+            "gamma_cross": [
+              -0.05798979103565216,
+              0.04204021394252777
+            ],
+            "beta_static": [
+              0.994843602180481,
+              0.4653979539871216
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "epoch": 15,
+      "train_mean_bce": 0.1667208271689177,
+      "train_batches": 1362,
+      "train_seconds": 466.97911902600026,
+      "val": {
+        "random": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.9722715234116531,
+            "roc_auc": 0.964645557022875,
+            "bce": 0.22753163004953286,
+            "mean_pos_prob": 0.8633574430840453,
+            "mean_neg_prob": 0.0938831462366528
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.9827629690738872,
+            "roc_auc": 0.9797537710954602,
+            "bce": 0.16823613416323066,
+            "mean_pos_prob": 0.9086306582529309,
+            "mean_neg_prob": 0.09265549005998559
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.9703943148588235,
+            "roc_auc": 0.9620879694055395,
+            "bce": 0.23648401280425604,
+            "mean_pos_prob": 0.8565221321608352,
+            "mean_neg_prob": 0.09406849670586548
+          },
+          "seconds": 84.81431158499981
+        },
+        "historical": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.6414625223705122,
+            "roc_auc": 0.49003402653477574,
+            "bce": 3.197885924805019,
+            "mean_pos_prob": 0.8633574430840453,
+            "mean_neg_prob": 0.9946503605653882
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.6097983625431898,
+            "roc_auc": 0.47003592616618156,
+            "bce": 3.130624554327121,
+            "mean_pos_prob": 0.9086306582529309,
+            "mean_neg_prob": 0.9948801421976033
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.645958042501047,
+            "roc_auc": 0.493074271053503,
+            "bce": 3.208040988425366,
+            "mean_pos_prob": 0.8565221321608352,
+            "mean_neg_prob": 0.9946156683330214
+          },
+          "seconds": 88.17893329199978
+        }
+      },
+      "improved": false,
+      "peak_vram_gib": 1.4966826438903809,
+      "das_params": {
+        "das_mode": "static_prior",
+        "lambda_per_hour": {
+          "RT": 0.10425521433353424,
+          "RE": 0.2572915852069855,
+          "MT": 0.1623641401529312
+        },
+        "half_life_hours": {
+          "RT": 6.648561273323198,
+          "RE": 2.694014186287218,
+          "MT": 4.269090329349006
+        },
+        "type_weights": {
+          "RT": 1.674789547920227,
+          "RE": 0.8662189245223999,
+          "MT": 1.0423249006271362
+        },
+        "steering_layers": [
+          {
+            "layer": 0,
+            "gamma_self": [
+              -0.2443864643573761,
+              -0.6354493498802185
+            ],
+            "gamma_cross": [
+              -0.04641994461417198,
+              0.008172891102731228
+            ],
+            "beta_static": [
+              0.9987934827804565,
+              1.2345753908157349
+            ]
+          },
+          {
+            "layer": 1,
+            "gamma_self": [
+              -0.14089269936084747,
+              0.009632444009184837
+            ],
+            "gamma_cross": [
+              -0.014743170700967312,
+              0.007287854328751564
+            ],
+            "beta_static": [
+              1.0608834028244019,
+              0.47214198112487793
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "epoch": 16,
+      "train_mean_bce": 0.154762447665332,
+      "train_batches": 1362,
+      "train_seconds": 473.3029713520009,
+      "val": {
+        "random": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.9674255313558875,
+            "roc_auc": 0.9571324759112354,
+            "bce": 0.24251714603347818,
+            "mean_pos_prob": 0.8622027636079671,
+            "mean_neg_prob": 0.14931562208880697
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.97805897326549,
+            "roc_auc": 0.9718977650446344,
+            "bce": 0.19328625712435732,
+            "mean_pos_prob": 0.8929661466292946,
+            "mean_neg_prob": 0.11101808542621827
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.9654185151951913,
+            "roc_auc": 0.9542737182067597,
+            "bce": 0.24994998311970149,
+            "mean_pos_prob": 0.8575581346100891,
+            "mean_neg_prob": 0.15509775109610885
+          },
+          "seconds": 88.36000139099997
+        },
+        "historical": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.4419570891360504,
+            "roc_auc": 0.19480983835461446,
+            "bce": 4.10314384829361,
+            "mean_pos_prob": 0.8622027636079671,
+            "mean_neg_prob": 0.9977966367609123
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.4284690358364296,
+            "roc_auc": 0.21055239569243822,
+            "bce": 4.074944983463835,
+            "mean_pos_prob": 0.8929661466292946,
+            "mean_neg_prob": 0.9979707334583681
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.4438340608898422,
+            "roc_auc": 0.19243523039659957,
+            "bce": 4.107401288549931,
+            "mean_pos_prob": 0.8575581346100891,
+            "mean_neg_prob": 0.9977703517918998
+          },
+          "seconds": 91.70424156099944
+        }
+      },
+      "improved": false,
+      "peak_vram_gib": 1.4966826438903809,
+      "das_params": {
+        "das_mode": "static_prior",
+        "lambda_per_hour": {
+          "RT": 0.09890419989824295,
+          "RE": 0.2584999203681946,
+          "MT": 0.15730507671833038
+        },
+        "half_life_hours": {
+          "RT": 7.008268418055917,
+          "RE": 2.681421253718997,
+          "MT": 4.406387861220085
+        },
+        "type_weights": {
+          "RT": 1.6948871612548828,
+          "RE": 0.8586829900741577,
+          "MT": 1.0416452884674072
+        },
+        "steering_layers": [
+          {
+            "layer": 0,
+            "gamma_self": [
+              -0.2601466178894043,
+              -0.6482636332511902
+            ],
+            "gamma_cross": [
+              -0.04653747007250786,
+              0.011341503821313381
+            ],
+            "beta_static": [
+              1.0132064819335938,
+              1.282448649406433
+            ]
+          },
+          {
+            "layer": 1,
+            "gamma_self": [
+              -0.1459410935640335,
+              0.019505133852362633
+            ],
+            "gamma_cross": [
+              0.0033741439692676067,
+              -0.0005924890283495188
+            ],
+            "beta_static": [
+              1.099239706993103,
+              0.4860421419143677
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "epoch": 17,
+      "train_mean_bce": 0.1480534282538947,
+      "train_batches": 1362,
+      "train_seconds": 474.59816207199947,
+      "val": {
+        "random": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.9654105854014552,
+            "roc_auc": 0.9568614846339765,
+            "bce": 0.28249514415772986,
+            "mean_pos_prob": 0.8197180726558418,
+            "mean_neg_prob": 0.07781058324432083
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.9798946377149099,
+            "roc_auc": 0.9755952786412195,
+            "bce": 0.19442261634770514,
+            "mean_pos_prob": 0.8794059649005436,
+            "mean_neg_prob": 0.08188176000046433
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.9630981030977952,
+            "roc_auc": 0.9539468395990394,
+            "bce": 0.2957922583372486,
+            "mean_pos_prob": 0.8107064462378447,
+            "mean_neg_prob": 0.07719592049399972
+          },
+          "seconds": 85.74764071699974
+        },
+        "historical": {
+          "all": {
+            "events": 84460,
+            "average_precision": 0.3747118063024619,
+            "roc_auc": 0.11696060972441602,
+            "bce": 4.804474158067104,
+            "mean_pos_prob": 0.8197180726558418,
+            "mean_neg_prob": 0.9980976642667189
+          },
+          "transductive": {
+            "events": 11079,
+            "average_precision": 0.3847152733114021,
+            "roc_auc": 0.16201294120186055,
+            "bce": 4.71177775286209,
+            "mean_pos_prob": 0.8794059649005436,
+            "mean_neg_prob": 0.998324947216653
+          },
+          "new_node": {
+            "events": 73381,
+            "average_precision": 0.3734292556804188,
+            "roc_auc": 0.11014640395411968,
+            "bce": 4.818469381262023,
+            "mean_pos_prob": 0.8107064462378447,
+            "mean_neg_prob": 0.9980633492832447
+          },
+          "seconds": 90.4441695860005
+        }
+      },
+      "improved": false,
+      "peak_vram_gib": 1.4966826438903809,
+      "das_params": {
+        "das_mode": "static_prior",
+        "lambda_per_hour": {
+          "RT": 0.09282207489013672,
+          "RE": 0.2588571608066559,
+          "MT": 0.15100573003292084
+        },
+        "half_life_hours": {
+          "RT": 7.467482076654151,
+          "RE": 2.677720710526014,
+          "MT": 4.5902044936230695
+        },
+        "type_weights": {
+          "RT": 1.7155574560165405,
+          "RE": 0.8465757369995117,
+          "MT": 1.0406694412231445
+        },
+        "steering_layers": [
+          {
+            "layer": 0,
+            "gamma_self": [
+              -0.2834664285182953,
+              -0.6572604179382324
+            ],
+            "gamma_cross": [
+              -0.02627609111368656,
+              0.02719755470752716
+            ],
+            "beta_static": [
+              1.0248500108718872,
+              1.3054299354553223
+            ]
+          },
+          {
+            "layer": 1,
+            "gamma_self": [
+              -0.14115014672279358,
+              0.02084335871040821
+            ],
+            "gamma_cross": [
+              0.03846863657236099,
+              -0.02533341571688652
+            ],
+            "beta_static": [
+              1.123235821723938,
+              0.4838317930698395
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "best_epoch": 12,
+  "best_val_ap": 0.9738154344322235,
+  "finished": true
+}

@@ -1,0 +1,106 @@
+{
+  "run_name": "tgn_smoke",
+  "config": {
+    "model": "TGN",
+    "dataset": "higgs",
+    "seed": 0,
+    "batch_size": 64,
+    "eval_batch_size": 64,
+    "epochs": 1,
+    "patience": 5,
+    "lr": 0.0001,
+    "weight_decay": 0.0,
+    "grad_clip": 0.0,
+    "dropout": 0.1,
+    "time_feat_dim": 100,
+    "num_layers": 2,
+    "num_neighbors": 10,
+    "time_gap": 2000,
+    "max_seq_len": 32,
+    "patch_size": 1,
+    "channel_dim": 50,
+    "num_heads": 2,
+    "das_mode": "full",
+    "max_events_per_pair": 16,
+    "static_prior_path": "processed_data/higgs/static_social_keys.npy",
+    "gat_hidden_dim": 128,
+    "gat_heads": 4,
+    "gat_max_neighbors": 20,
+    "val_strategy": "random",
+    "extra_val_strategies": [],
+    "eval_test": false,
+    "test_strategies": [
+      "random",
+      "historical"
+    ],
+    "ranking_num_negatives": 50,
+    "ranking_max_events": 10000,
+    "skip_ranking": false,
+    "device": null,
+    "run_name": "tgn_smoke",
+    "out_root": "outputs/higgs/runs",
+    "ckpt_root": "checkpoints/higgs/runs",
+    "negatives_dir": "outputs/higgs/negatives",
+    "smoke": true,
+    "max_train_batches": 50,
+    "max_eval_events": 2000
+  },
+  "environment": {
+    "python": "3.10.22",
+    "torch": "2.14.1+cu132",
+    "cuda": "13.2",
+    "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "git_commit": "d8225db6a1c45d6b6f722f72dc9aa59648007f63",
+    "git_dirty": true,
+    "host": "ARMA"
+  },
+  "protocol": {
+    "selection_metric": "val/random/all/average_precision",
+    "metrics": "pooled over split",
+    "negatives_dir": "outputs/higgs/negatives",
+    "train_negatives": "random destination from train destinations, RandomState(seed*1000+epoch)"
+  },
+  "trainable_parameters": 1460585,
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_mean_bce": 0.5823990428447723,
+      "train_batches": 50,
+      "train_seconds": 12.553503397997702,
+      "val": {
+        "random": {
+          "all": {
+            "events": 2000,
+            "average_precision": 0.8925827444496757,
+            "roc_auc": 0.85343075,
+            "bce": 0.49578440568498106,
+            "mean_pos_prob": 0.7617374950423836,
+            "mean_neg_prob": 0.43367506862431765
+          },
+          "transductive": {
+            "events": 326,
+            "average_precision": 0.923017944618985,
+            "roc_auc": 0.9006266701795325,
+            "bce": 0.43579779074503733,
+            "mean_pos_prob": 0.7803576721644109,
+            "mean_neg_prob": 0.402761230896587
+          },
+          "new_node": {
+            "events": 1674,
+            "average_precision": 0.8870557466885515,
+            "roc_auc": 0.8440785275968534,
+            "bce": 0.5074663868501074,
+            "mean_pos_prob": 0.7581113434642589,
+            "mean_neg_prob": 0.43969532615074547
+          },
+          "seconds": 4.153894162001961
+        }
+      },
+      "improved": true,
+      "peak_vram_gib": 1.3453640937805176
+    }
+  ],
+  "best_epoch": 1,
+  "best_val_ap": 0.8925827444496757,
+  "finished": true
+}

@@ -1,0 +1,148 @@
+{
+  "run_name": "das_smoke",
+  "config": {
+    "model": "DASDyGFormer",
+    "dataset": "higgs",
+    "seed": 0,
+    "batch_size": 200,
+    "eval_batch_size": 200,
+    "epochs": 1,
+    "patience": 5,
+    "lr": 0.0001,
+    "weight_decay": 0.0,
+    "grad_clip": 0.0,
+    "dropout": 0.1,
+    "time_feat_dim": 100,
+    "num_layers": 2,
+    "num_neighbors": 20,
+    "time_gap": 2000,
+    "max_seq_len": 32,
+    "patch_size": 1,
+    "channel_dim": 50,
+    "num_heads": 2,
+    "das_mode": "full",
+    "max_events_per_pair": 16,
+    "static_prior_path": "processed_data/higgs/static_social_keys.npy",
+    "gat_hidden_dim": 128,
+    "gat_heads": 4,
+    "gat_max_neighbors": 20,
+    "val_strategy": "random",
+    "extra_val_strategies": [],
+    "eval_test": false,
+    "test_strategies": [
+      "random",
+      "historical"
+    ],
+    "ranking_num_negatives": 50,
+    "ranking_max_events": 10000,
+    "skip_ranking": false,
+    "device": null,
+    "run_name": "das_smoke",
+    "out_root": "outputs/higgs/runs",
+    "ckpt_root": "checkpoints/higgs/runs",
+    "negatives_dir": "outputs/higgs/negatives",
+    "smoke": true,
+    "max_train_batches": 50,
+    "max_eval_events": 2000
+  },
+  "environment": {
+    "python": "3.10.22",
+    "torch": "2.14.1+cu132",
+    "cuda": "13.2",
+    "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "git_commit": "d8225db6a1c45d6b6f722f72dc9aa59648007f63",
+    "git_dirty": true,
+    "host": "ARMA"
+  },
+  "protocol": {
+    "selection_metric": "val/random/all/average_precision",
+    "metrics": "pooled over split",
+    "negatives_dir": "outputs/higgs/negatives",
+    "train_negatives": "random destination from train destinations, RandomState(seed*1000+epoch)"
+  },
+  "trainable_parameters": 1087049,
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_mean_bce": 0.5704364204406738,
+      "train_batches": 50,
+      "train_seconds": 8.543664800999977,
+      "val": {
+        "random": {
+          "all": {
+            "events": 2000,
+            "average_precision": 0.8603224898156215,
+            "roc_auc": 0.8189418750000002,
+            "bce": 0.5261989108196751,
+            "mean_pos_prob": 0.7476210149750113,
+            "mean_neg_prob": 0.39926932261139153
+          },
+          "transductive": {
+            "events": 326,
+            "average_precision": 0.8700705364850659,
+            "roc_auc": 0.8580300350031992,
+            "bce": 0.5651533794994348,
+            "mean_pos_prob": 0.8259182774398955,
+            "mean_neg_prob": 0.503253918666781
+          },
+          "new_node": {
+            "events": 1674,
+            "average_precision": 0.8590643306351116,
+            "roc_auc": 0.8132423430097535,
+            "bce": 0.518612795652649,
+            "mean_pos_prob": 0.7323731609943948,
+            "mean_neg_prob": 0.3790190368801747
+          },
+          "seconds": 1.0265479539957596
+        }
+      },
+      "improved": true,
+      "peak_vram_gib": 1.5134568214416504,
+      "das_params": {
+        "das_mode": "full",
+        "lambda_per_hour": {
+          "RT": 0.24978940188884735,
+          "RE": 0.2497972697019577,
+          "MT": 0.24986892938613892
+        },
+        "half_life_hours": {
+          "RT": 2.774926299188569,
+          "RE": 2.774838897906949,
+          "MT": 2.774043104370049
+        },
+        "type_weights": {
+          "RT": 1.0006598234176636,
+          "RE": 1.0008916854858398,
+          "MT": 1.0005649328231812
+        },
+        "steering_layers": [
+          {
+            "layer": 0,
+            "gamma_self": [
+              -0.002175812143832445,
+              -0.002657713368535042
+            ],
+            "gamma_cross": [
+              0.0026215407997369766,
+              0.0005068901809863746
+            ]
+          },
+          {
+            "layer": 1,
+            "gamma_self": [
+              -0.0016451128758490086,
+              -0.0014068499440327287
+            ],
+            "gamma_cross": [
+              0.0015508064534515142,
+              0.0009376629604957998
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "best_epoch": 1,
+  "best_val_ap": 0.8603224898156215,
+  "finished": true
+}
