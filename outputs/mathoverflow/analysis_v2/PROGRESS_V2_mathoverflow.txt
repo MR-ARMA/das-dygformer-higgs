@@ -1,0 +1,8 @@
+Profile: mathoverflow_v2_seed0 | Elapsed: 8.52h / Cutoff: 7.50h
+------------------------------------------------------------------------
+mathoverflow/v2_dasdygformer_seed0                     : DONE (267.2m)
+mathoverflow/v2_dasdygformer_untyped_seed0             : DONE (265.9m)
+mathoverflow/v2_dasdygformer_no_decay_seed0            : DONE (244.5m)
+mathoverflow/v2_dygformer_seed0                        : DONE (118.6m)
+mathoverflow/v2_tgn_seed0                              : DONE (26.2m)
+mathoverflow/v2_graphmixer_seed0                       : DONE (28.3m)

@@ -1,0 +1,9 @@
+{
+  "run_name": "edgebank_tw_seed0",
+  "model": "EdgeBank_tw",
+  "dataset": "mathoverflow",
+  "seed": 0,
+  "finished": true,
+  "cpu_baseline": true,
+  "elapsed_seconds": 2.6904833760000315
+}
