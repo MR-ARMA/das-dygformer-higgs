@@ -1,0 +1,9 @@
+{
+  "run_name": "edgebank_tw_seed0",
+  "model": "EdgeBank_tw",
+  "dataset": "higgs",
+  "seed": 0,
+  "finished": true,
+  "cpu_baseline": true,
+  "elapsed_seconds": 1.497105524999938
+}

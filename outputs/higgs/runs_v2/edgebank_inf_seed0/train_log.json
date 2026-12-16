@@ -1,0 +1,9 @@
+{
+  "run_name": "edgebank_inf_seed0",
+  "model": "EdgeBank_inf",
+  "dataset": "higgs",
+  "seed": 0,
+  "finished": true,
+  "cpu_baseline": true,
+  "elapsed_seconds": 3.5189387159999796
+}

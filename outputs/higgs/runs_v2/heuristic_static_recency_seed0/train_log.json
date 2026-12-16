@@ -1,0 +1,9 @@
+{
+  "run_name": "heuristic_static_recency_seed0",
+  "model": "Heuristic_Static_Recency",
+  "dataset": "higgs",
+  "seed": 0,
+  "finished": true,
+  "cpu_baseline": true,
+  "elapsed_seconds": 18.17199787900006
+}
