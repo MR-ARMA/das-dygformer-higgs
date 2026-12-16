@@ -1,0 +1,9 @@
+{
+  "run_name": "heuristic_recency_seed0",
+  "model": "Heuristic_Recency",
+  "dataset": "uci",
+  "seed": 0,
+  "finished": true,
+  "cpu_baseline": true,
+  "elapsed_seconds": 13.366943899999995
+}

@@ -1,0 +1,14 @@
+Profile: uci_v2_3seeds | Elapsed: 3.73h / Cutoff: 7.50h
+------------------------------------------------------------------------
+uci/v2_tgn_seed0                                       : DONE (2.3m)
+uci/v2_dasdygformer_seed0                              : DONE (85.8m)
+uci/v2_dygformer_seed0                                 : DONE (29.5m)
+uci/v2_graphmixer_seed0                                : DONE (23.4m)
+uci/v2_tgn_seed1                                       : DONE (1.9m)
+uci/v2_dasdygformer_seed1                              : DONE (86.3m)
+uci/v2_dygformer_seed1                                 : DONE (29.8m)
+uci/v2_graphmixer_seed1                                : DONE (23.5m)
+uci/v2_tgn_seed2                                       : DONE (1.8m)
+uci/v2_dasdygformer_seed2                              : DONE (82.5m)
+uci/v2_dygformer_seed2                                 : DONE (29.1m)
+uci/v2_graphmixer_seed2                                : DONE (19.4m)

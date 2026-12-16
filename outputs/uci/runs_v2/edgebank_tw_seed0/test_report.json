@@ -1,0 +1,313 @@
+{
+  "run_name": "edgebank_tw_seed0",
+  "model": "EdgeBank_tw",
+  "dataset": "uci",
+  "seed": 0,
+  "device": "cpu",
+  "test_events": 8976,
+  "transductive_events": 3044,
+  "new_node_events": 5932,
+  "warm_pair_events": 6399,
+  "cold_pair_events": 2577,
+  "elapsed_seconds": 1.0906964259999938,
+  "strategies": {
+    "random": {
+      "all": {
+        "events": 8976,
+        "average_precision": 0.5836165293240992,
+        "roc_auc": 0.5840574866310161,
+        "bce": 6.704201274187278,
+        "mean_pos_prob": 0.16900623885918004,
+        "mean_neg_prob": 0.00089126559714795
+      },
+      "transductive": {
+        "events": 3044,
+        "average_precision": 0.5589826303168975,
+        "roc_auc": 0.5596254927726676,
+        "bce": 7.097998485696677,
+        "mean_pos_prob": 0.12056504599211564,
+        "mean_neg_prob": 0.001314060446780552
+      },
+      "new_node": {
+        "events": 5932,
+        "average_precision": 0.5962599232666932,
+        "roc_auc": 0.596594740391099,
+        "bce": 6.502124620135591,
+        "mean_pos_prob": 0.19386378961564396,
+        "mean_neg_prob": 0.0006743088334457181
+      },
+      "score_distribution": {
+        "pos": {
+          "mean": 0.16900623885918004,
+          "std": 0.37475742832644937,
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 1.0
+        },
+        "neg": {
+          "mean": 0.00089126559714795,
+          "std": 0.02984076478214475,
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 0.0
+        }
+      },
+      "by_pair_warmth": {
+        "warm": {
+          "events": 6399,
+          "average_precision": 0.6179106922011462,
+          "roc_auc": 0.6182215971245507,
+          "bce": 6.153540876838918,
+          "mean_pos_prob": 0.2370682919206126,
+          "mean_neg_prob": 0.0006250976715111736
+        },
+        "cold": {
+          "events": 2577,
+          "average_precision": 0.5,
+          "roc_auc": 0.4992239037640667,
+          "bce": 8.071557068767081,
+          "mean_pos_prob": 0.0,
+          "mean_neg_prob": 0.0015521924718665113
+        }
+      },
+      "by_interaction_type": {
+        "ALL": {
+          "events": 8976,
+          "average_precision": 0.5836165293240992,
+          "roc_auc": 0.5840574866310161,
+          "bce": 6.704201274187278,
+          "mean_pos_prob": 0.16900623885918004,
+          "mean_neg_prob": 0.00089126559714795
+        }
+      },
+      "ranking": {
+        "all": {
+          "mrr": 0.1997469625745934,
+          "hits@1": 0.16555258467023173,
+          "hits@3": 0.16900623885918004,
+          "hits@10": 0.16900623885918004,
+          "mean_rank": 21.786319073083778,
+          "num_queries": 8976,
+          "num_negatives_per_query": 50
+        },
+        "transductive": {
+          "mrr": 0.1531598676130645,
+          "hits@1": 0.11695137976346912,
+          "hits@3": 0.12056504599211564,
+          "hits@10": 0.12056504599211564,
+          "mean_rank": 23.005256241787123,
+          "num_queries": 3044,
+          "num_negatives_per_query": 50
+        },
+        "new_node": {
+          "mrr": 0.223653084803672,
+          "hits@1": 0.19049224544841536,
+          "hits@3": 0.19386378961564396,
+          "hits@10": 0.19386378961564396,
+          "mean_rank": 21.160822656776805,
+          "num_queries": 5932,
+          "num_negatives_per_query": 50
+        }
+      }
+    },
+    "historical": {
+      "all": {
+        "events": 8976,
+        "average_precision": 0.58450311942959,
+        "roc_auc": 0.58450311942959,
+        "bce": 6.697018522158986,
+        "mean_pos_prob": 0.16900623885918004,
+        "mean_neg_prob": 0.0
+      },
+      "transductive": {
+        "events": 3044,
+        "average_precision": 0.5602825229960579,
+        "roc_auc": 0.5602825229960579,
+        "bce": 7.087408409775859,
+        "mean_pos_prob": 0.12056504599211564,
+        "mean_neg_prob": 0.0
+      },
+      "new_node": {
+        "events": 5932,
+        "average_precision": 0.5969318948078219,
+        "roc_auc": 0.5969318948078219,
+        "bce": 6.496690333031245,
+        "mean_pos_prob": 0.19386378961564396,
+        "mean_neg_prob": 0.0
+      },
+      "score_distribution": {
+        "pos": {
+          "mean": 0.16900623885918004,
+          "std": 0.37475742832644937,
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 1.0
+        },
+        "neg": {
+          "mean": 0.0,
+          "std": 0.0,
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 0.0
+        }
+      },
+      "by_pair_warmth": {
+        "warm": {
+          "events": 6399,
+          "average_precision": 0.6185341459603063,
+          "roc_auc": 0.6185341459603063,
+          "bce": 6.148503184839705,
+          "mean_pos_prob": 0.2370682919206126,
+          "mean_neg_prob": 0.0
+        },
+        "cold": {
+          "events": 2577,
+          "average_precision": 0.5,
+          "roc_auc": 0.5,
+          "bce": 8.05904787547916,
+          "mean_pos_prob": 0.0,
+          "mean_neg_prob": 0.0
+        }
+      },
+      "by_interaction_type": {
+        "ALL": {
+          "events": 8976,
+          "average_precision": 0.58450311942959,
+          "roc_auc": 0.58450311942959,
+          "bce": 6.697018522158986,
+          "mean_pos_prob": 0.16900623885918004,
+          "mean_neg_prob": 0.0
+        }
+      },
+      "ranking": {
+        "all": {
+          "mrr": 0.1981087624474341,
+          "hits@1": 0.16176470588235295,
+          "hits@3": 0.16878342245989306,
+          "hits@10": 0.16900623885918004,
+          "mean_rank": 21.81216577540107,
+          "num_queries": 8976,
+          "num_negatives_per_query": 50
+        },
+        "transductive": {
+          "mrr": 0.15133928078199502,
+          "hits@1": 0.1133377135348226,
+          "hits@3": 0.1202365308804205,
+          "hits@10": 0.12056504599211564,
+          "mean_rank": 23.048127463863338,
+          "num_queries": 3044,
+          "num_negatives_per_query": 50
+        },
+        "new_node": {
+          "mrr": 0.22210847623529603,
+          "hits@1": 0.1866149696561025,
+          "hits@3": 0.19369521240728255,
+          "hits@10": 0.19386378961564396,
+          "mean_rank": 21.17793324342549,
+          "num_queries": 5932,
+          "num_negatives_per_query": 50
+        }
+      }
+    },
+    "inductive": {
+      "all": {
+        "events": 8976,
+        "average_precision": 0.58450311942959,
+        "roc_auc": 0.58450311942959,
+        "bce": 6.697018522158986,
+        "mean_pos_prob": 0.16900623885918004,
+        "mean_neg_prob": 0.0
+      },
+      "transductive": {
+        "events": 3044,
+        "average_precision": 0.5602825229960579,
+        "roc_auc": 0.5602825229960579,
+        "bce": 7.087408409775859,
+        "mean_pos_prob": 0.12056504599211564,
+        "mean_neg_prob": 0.0
+      },
+      "new_node": {
+        "events": 5932,
+        "average_precision": 0.5969318948078219,
+        "roc_auc": 0.5969318948078219,
+        "bce": 6.496690333031245,
+        "mean_pos_prob": 0.19386378961564396,
+        "mean_neg_prob": 0.0
+      },
+      "score_distribution": {
+        "pos": {
+          "mean": 0.16900623885918004,
+          "std": 0.37475742832644937,
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 1.0
+        },
+        "neg": {
+          "mean": 0.0,
+          "std": 0.0,
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 0.0
+        }
+      },
+      "by_pair_warmth": {
+        "warm": {
+          "events": 6399,
+          "average_precision": 0.6185341459603063,
+          "roc_auc": 0.6185341459603063,
+          "bce": 6.148503184839705,
+          "mean_pos_prob": 0.2370682919206126,
+          "mean_neg_prob": 0.0
+        },
+        "cold": {
+          "events": 2577,
+          "average_precision": 0.5,
+          "roc_auc": 0.5,
+          "bce": 8.05904787547916,
+          "mean_pos_prob": 0.0,
+          "mean_neg_prob": 0.0
+        }
+      },
+      "by_interaction_type": {
+        "ALL": {
+          "events": 8976,
+          "average_precision": 0.58450311942959,
+          "roc_auc": 0.58450311942959,
+          "bce": 6.697018522158986,
+          "mean_pos_prob": 0.16900623885918004,
+          "mean_neg_prob": 0.0
+        }
+      },
+      "ranking": {
+        "all": {
+          "mrr": 0.1971418023900705,
+          "hits@1": 0.1592023172905526,
+          "hits@3": 0.16878342245989306,
+          "hits@10": 0.16900623885918004,
+          "mean_rank": 21.814004010695186,
+          "num_queries": 8976,
+          "num_negatives_per_query": 50
+        },
+        "transductive": {
+          "mrr": 0.15076911724281702,
+          "hits@1": 0.1116951379763469,
+          "hits@3": 0.1202365308804205,
+          "hits@10": 0.12056504599211564,
+          "mean_rank": 23.041557161629434,
+          "num_queries": 3044,
+          "num_negatives_per_query": 50
+        },
+        "new_node": {
+          "mrr": 0.22093790043259234,
+          "hits@1": 0.18358057990559676,
+          "hits@3": 0.19369521240728255,
+          "hits@10": 0.19386378961564396,
+          "mean_rank": 21.18408631153068,
+          "num_queries": 5932,
+          "num_negatives_per_query": 50
+        }
+      }
+    }
+  },
+  "edgebank_window_hours": 0.25
+}
