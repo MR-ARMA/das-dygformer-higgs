@@ -18,15 +18,15 @@ This repository archives the complete source code, 23 automated unit/causality t
 
 2. **Continuous-Time Multi-Channel Decay Memory:** Aggregates beyond-window directed history with learnable channel weights $`w_r > 0`$ and decay rates $`\lambda_r = \text{softplus}(\tilde{\lambda}_r) > 0`$ (yielding interpretable half-lives $`\tau_{1/2}^{(r)} = \ln(2)/\lambda_r`$):
 
-   $$
+$$
    M_{u \to v}(t) = \sum_{r=1}^{R} w_r \sum_{(u,v,t_k,r) \in \mathcal{H}_{<t}} \exp\big(-\lambda_r (t - t_k)\big), \qquad \phi(M) = \log(1 + M)
-   $$
+$$
 
 3. **Zero-Initialized Dynamic Attention Steering (DAS):** `src/higgs/das_dygformer.py` injects intra-sequence temporal recency $`B_{\text{self}}(t)`$ and cross-endpoint pair memory $`B_{\text{cross}}(u, v, t)`$ (plus optional static social prior $`\beta_{\text{static}} s_{u,v}`$ in Ablation A4) directly into Transformer attention logits:
 
-   $$
+$$
    \text{Attn}^{(\ell,h)}(Q, K, V) = \text{softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}} + \gamma_{\text{self}}^{(\ell,h)} B_{\text{self}}(t) + \gamma_{\text{cross}}^{(\ell,h)} B_{\text{cross}}(u, v, t)\right) V
-   $$
+$$
 
    Initializing $`\gamma_{\text{self}} = \gamma_{\text{cross}} = 0`$ guarantees exact mathematical equivalence to vanilla DyGFormer at step 0 and smooth gradient-guided steering.
 
